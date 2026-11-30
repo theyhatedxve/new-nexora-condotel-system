@@ -141,6 +141,237 @@ export class ReservationStayService {
     }
   }
 
+  private async loadStayReservation(tx: Prisma.TransactionClient, reservationId: string) {
+    const properties =
+      await tx.property.findMany({
+        select: {
+          id: true,
+        },
+        take: 2,
+      });
+
+    if (properties.length !== 1) {
+      throw new InternalServerErrorException(
+        'Exactly one property must be configured.',
+      );
+    }
+
+    const propertyId = properties[0].id;
+    const booking =
+      await tx.reservation.findFirst({
+        where: {
+          id: reservationId,
+          roomType: {
+            propertyId,
+          },
+        },
+        select: {
+          id: true,
+          reservationNumber: true,
+          roomTypeId: true,
+          status: true,
+          ...RENTAL_RESERVATION_SELECT,
+          checkInDate: true,
+          checkOutDate: true,
+          guestCount: true,
+          totalAmountCentavos: true,
+        },
+      });
+
+    if (!booking) {
+      throw new NotFoundException(
+        'Reservation not found.',
+      );
+    }
+    return { propertyId, booking };
+  }
+
+  private async requireActiveAssignment(
+    tx: Prisma.TransactionClient,
+    reservationId: string,
+    assignmentId: string,
+  ) {
+    const active =
+      await tx.roomAssignment.findMany({
+        where: {
+          reservationId,
+          releasedAt: null,
+        },
+        select: {
+          id: true,
+          roomId: true,
+          room: {
+            select: {
+              status: true,
+            },
+          },
+        },
+        take: 2,
+      });
+
+    if (
+      active.length !== 1 ||
+      active[0].id !== assignmentId
+    ) {
+      throw new ConflictException(
+        'Exactly one matching active assignment is required. Reload assignment history.',
+      );
+    }
+
+    return active[0];
+  }
+
+  private async saveStayTransition(
+    tx: Prisma.TransactionClient,
+    {
+      booking, roomId, assignmentId, target, action, actor, now,
+      actualWindow, arrivalWindowOverrideUsed, recordedPaidCentavos,
+    }: {
+      booking: Awaited<ReturnType<ReservationStayService['loadStayReservation']>>['booking'];
+      roomId: string;
+      assignmentId: string;
+      target: 'CHECKED_IN' | 'CHECKED_OUT';
+      action: string;
+      actor: AuthenticatedUser;
+      now: Date;
+      actualWindow: TimeWindow | undefined;
+      arrivalWindowOverrideUsed: boolean;
+      recordedPaidCentavos: number;
+    },
+  ): Promise<void> {
+    const changed =
+      await tx.reservation.updateMany({
+        where: {
+          id: booking.id,
+          status: booking.status,
+        },
+        data: {
+          status: target,
+          ...(target === 'CHECKED_IN' ? { actualArrivalAt: now } : { actualDepartureAt: now }),
+          ...(actualWindow ? {
+            inventoryStartAt: actualWindow.start,
+            inventoryEndAt: actualWindow.end,
+          } : {}),
+        },
+      });
+
+    const roomChanged =
+      await tx.room.updateMany({
+        where: {
+          id: roomId,
+          status:
+            target === 'CHECKED_IN'
+              ? 'READY'
+              : 'OCCUPIED',
+        },
+        data: {
+          status:
+            target === 'CHECKED_IN'
+              ? 'OCCUPIED'
+              : 'CLEANING',
+        },
+      });
+
+    if (
+      changed.count !== 1 ||
+      roomChanged.count !== 1
+    ) {
+      throw new ConflictException(
+        'The stay or room changed. Reload before trying again.',
+      );
+    }
+
+    if (target === 'CHECKED_OUT') {
+      const released =
+        await tx.roomAssignment.updateMany({
+          where: {
+            id: assignmentId,
+            reservationId: booking.id,
+            releasedAt: null,
+          },
+          data: {
+            releasedAt: now,
+          },
+        });
+
+      if (released.count !== 1) {
+        throw new ConflictException(
+          'The assignment changed. Reload its history.',
+        );
+      }
+    }
+
+    await assertInventoryCommitments(
+      tx,
+      [booking.roomTypeId],
+    );
+
+    await tx.auditLog.create({
+      data: {
+        actorUserId: actor.id, action: 'room.status_changed',
+        entityType: 'Room', entityId: roomId, createdAt: now,
+        detailsJson: JSON.stringify({
+          from: target === 'CHECKED_IN' ? 'READY' : 'OCCUPIED',
+          to: target === 'CHECKED_IN' ? 'OCCUPIED' : 'CLEANING',
+          source: target === 'CHECKED_IN' ? 'CHECK_IN' : 'CHECK_OUT',
+        }),
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorUserId: actor.id,
+        action,
+        entityType: 'Reservation',
+        entityId: booking.id,
+        createdAt: now,
+        detailsJson: JSON.stringify({
+          assignmentId,
+          roomId,
+          ...(target === 'CHECKED_IN'
+            ? {
+                actualArrivalAt: now.toISOString(),
+                arrivalWindowOverrideUsed,
+                ...(arrivalWindowOverrideUsed
+                  ? {
+                      overrideActorRole: actor.role,
+                      originalArrivalAt:
+                        booking.scheduledArrivalAt?.toISOString() ??
+                        calendarInstant(
+                          booking.checkInDate,
+                        ).toISOString(),
+                      originalDepartureAt:
+                        booking.scheduledDepartureAt?.toISOString() ??
+                        calendarInstant(
+                          booking.checkOutDate,
+                        ).toISOString(),
+                    }
+                  : {}),
+                ...(actualWindow
+                  ? {
+                      inventoryStartAt:
+                        actualWindow.start.toISOString(),
+                      inventoryEndAt:
+                        actualWindow.end.toISOString(),
+                    }
+                  : {}),
+              }
+            : {
+                actualDepartureAt: now.toISOString(),
+              }),
+          paymentPolicy:
+            'FULL_RECORDED_PAYMENT_V1',
+          recordedPaidCentavos,
+          ...(target === 'CHECKED_IN'
+            ? {
+                identityVerified: true,
+              }
+            : {}),
+        }),
+      },
+    });
+  }
+
   private async transition(
     reservationId: string,
     assignmentId: string,
@@ -179,46 +410,7 @@ export class ReservationStayService {
     const outcome = await withInventoryWrite(
       this.prisma,
       async (tx) => {
-        const properties =
-          await tx.property.findMany({
-            select: {
-              id: true,
-            },
-            take: 2,
-          });
-
-        if (properties.length !== 1) {
-          throw new InternalServerErrorException(
-            'Exactly one property must be configured.',
-          );
-        }
-
-        const booking =
-          await tx.reservation.findFirst({
-            where: {
-              id: reservationId,
-              roomType: {
-                propertyId: properties[0].id,
-              },
-            },
-            select: {
-              id: true,
-              reservationNumber: true,
-              roomTypeId: true,
-              status: true,
-              ...RENTAL_RESERVATION_SELECT,
-              checkInDate: true,
-              checkOutDate: true,
-              guestCount: true,
-              totalAmountCentavos: true,
-            },
-          });
-
-        if (!booking) {
-          throw new NotFoundException(
-            'Reservation not found.',
-          );
-        }
+        const { propertyId, booking } = await this.loadStayReservation(tx, reservationId);
 
         const action =
           target === 'CHECKED_IN'
@@ -296,37 +488,10 @@ export class ReservationStayService {
           );
         }
 
-        const active =
-          await tx.roomAssignment.findMany({
-            where: {
-              reservationId,
-              releasedAt: null,
-            },
-            select: {
-              id: true,
-              roomId: true,
-              room: {
-                select: {
-                  status: true,
-                },
-              },
-            },
-            take: 2,
-          });
-
-        if (
-          active.length !== 1 ||
-          active[0].id !== assignmentId
-        ) {
-          throw new ConflictException(
-            'Exactly one matching active assignment is required. Reload assignment history.',
-          );
-        }
-
-        const assigned = active[0];
+        const assigned = await this.requireActiveAssignment(tx, reservationId, assignmentId);
         if (target === 'CHECKED_IN') {
           const noShows = await cancelUnpaidNoShowsInTx(tx, {
-            propertyId: properties[0].id,
+            propertyId,
             reservationId: booking.id,
             actorUserId: actor.id,
             now,
@@ -477,136 +642,9 @@ export class ReservationStayService {
           );
         }
 
-        const changed =
-          await tx.reservation.updateMany({
-            where: {
-              id: booking.id,
-              status: booking.status,
-            },
-            data: {
-              status: target,
-              ...(target === 'CHECKED_IN' ? { actualArrivalAt: now } : { actualDepartureAt: now }),
-              ...(actualWindow ? {
-                inventoryStartAt: actualWindow.start,
-                inventoryEndAt: actualWindow.end,
-              } : {}),
-            },
-          });
-
-        const roomChanged =
-          await tx.room.updateMany({
-            where: {
-              id: assigned.roomId,
-              status:
-                target === 'CHECKED_IN'
-                  ? 'READY'
-                  : 'OCCUPIED',
-            },
-            data: {
-              status:
-                target === 'CHECKED_IN'
-                  ? 'OCCUPIED'
-                  : 'CLEANING',
-            },
-          });
-
-        if (
-          changed.count !== 1 ||
-          roomChanged.count !== 1
-        ) {
-          throw new ConflictException(
-            'The stay or room changed. Reload before trying again.',
-          );
-        }
-
-        if (target === 'CHECKED_OUT') {
-          const released =
-            await tx.roomAssignment.updateMany({
-              where: {
-                id: assignmentId,
-                reservationId,
-                releasedAt: null,
-              },
-              data: {
-                releasedAt: now,
-              },
-            });
-
-          if (released.count !== 1) {
-            throw new ConflictException(
-              'The assignment changed. Reload its history.',
-            );
-          }
-        }
-
-        await assertInventoryCommitments(
-          tx,
-          [booking.roomTypeId],
-        );
-
-        await tx.auditLog.create({
-          data: {
-            actorUserId: actor.id, action: 'room.status_changed',
-            entityType: 'Room', entityId: assigned.roomId, createdAt: now,
-            detailsJson: JSON.stringify({
-              from: target === 'CHECKED_IN' ? 'READY' : 'OCCUPIED',
-              to: target === 'CHECKED_IN' ? 'OCCUPIED' : 'CLEANING',
-              source: target === 'CHECKED_IN' ? 'CHECK_IN' : 'CHECK_OUT',
-            }),
-          },
-        });
-
-        await tx.auditLog.create({
-          data: {
-            actorUserId: actor.id,
-            action,
-            entityType: 'Reservation',
-            entityId: booking.id,
-            createdAt: now,
-            detailsJson: JSON.stringify({
-              assignmentId,
-              roomId: assigned.roomId,
-              ...(target === 'CHECKED_IN'
-                ? {
-                    actualArrivalAt: now.toISOString(),
-                    arrivalWindowOverrideUsed,
-                    ...(arrivalWindowOverrideUsed
-                      ? {
-                          overrideActorRole: actor.role,
-                          originalArrivalAt:
-                            booking.scheduledArrivalAt?.toISOString() ??
-                            calendarInstant(
-                              booking.checkInDate,
-                            ).toISOString(),
-                          originalDepartureAt:
-                            booking.scheduledDepartureAt?.toISOString() ??
-                            calendarInstant(
-                              booking.checkOutDate,
-                            ).toISOString(),
-                        }
-                      : {}),
-                    ...(actualWindow
-                      ? {
-                          inventoryStartAt:
-                            actualWindow.start.toISOString(),
-                          inventoryEndAt:
-                            actualWindow.end.toISOString(),
-                        }
-                      : {}),
-                  }
-                : {
-                    actualDepartureAt: now.toISOString(),
-                  }),
-              paymentPolicy:
-                'FULL_RECORDED_PAYMENT_V1',
-              recordedPaidCentavos: paid,
-              ...(target === 'CHECKED_IN'
-                ? {
-                    identityVerified: true,
-                  }
-                : {}),
-            }),
-          },
+        await this.saveStayTransition(tx, {
+          booking, roomId: assigned.roomId, assignmentId, target, action,
+          actor, now, actualWindow, arrivalWindowOverrideUsed, recordedPaidCentavos: paid,
         });
 
         return result(false);

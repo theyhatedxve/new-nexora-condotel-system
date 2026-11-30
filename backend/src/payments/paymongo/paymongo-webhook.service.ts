@@ -58,96 +58,14 @@ export class PaymongoWebhookService {
     event: Event,
     stale: boolean,
   ): Promise<Outcome> {
-    const previous = await tx.paymentEvent.findUnique({
-      where: { providerEventId: event.id },
-    });
-
-    if (previous) {
-      let proof: unknown;
-
-      try {
-        proof = JSON.parse(previous.payloadJson ?? 'null');
-      } catch {
-        proof = null;
-      }
-
-      const legacy =
-        previous.status === 'IGNORED' &&
-        !previous.errorMessage &&
-        (REFUND_EVENTS.includes(event.type) ||
-          event.type === PAYMENT_FAILED_EVENT) &&
-        object(proof)?.fingerprint === event.legacyFingerprint;
-
-      if (legacy) {
-        await tx.auditLog.create({
-          data: {
-            action: 'payment.webhook.legacy_reprocessed',
-            entityType: 'PaymentEvent',
-            entityId: previous.id,
-            detailsJson: JSON.stringify({
-              version: 1,
-              originalFingerprint: event.legacyFingerprint,
-            }),
-          },
-        });
-      } else if (object(proof)?.fingerprint !== event.fingerprint) {
-        await tx.paymentEvent.update({
-          where: { id: previous.id },
-          data: { errorMessage: 'EVENT_ID_CONFLICT' },
-        });
-
-        await tx.auditLog.create({
-          data: {
-            action: 'payment.webhook.conflict',
-            entityType: 'PaymentEvent',
-            entityId: previous.id,
-          },
-        });
-
-        return 'REVIEW_REQUIRED';
-      }
-
-      // A repeated delivery must not hide an existing review requirement.
-      if (!legacy && previous.errorMessage) return 'REVIEW_REQUIRED';
-
-      if (!legacy && previous.status === 'PROCESSED') return 'DUPLICATE';
-
-      if (!legacy)
-        return previous.status === 'IGNORED' ? 'IGNORED' : 'REVIEW_REQUIRED';
-    }
+    const previousOutcome = await this.classifyPriorDelivery(tx, event);
+    if (previousOutcome !== null) return previousOutcome;
 
     if (REFUND_EVENTS.includes(event.type))
       return this.refundEvent(tx, event, stale);
 
-    if (event.type === PAYMENT_FAILED_EVENT) {
-      if (!event.failed && !event.relatedPaymentId) {
-        await this.record(tx, event, 'IGNORED', null, null);
-        return 'IGNORED';
-      }
-
-      const payment = event.relatedPaymentId
-        ? await tx.payment.findUnique({
-            where: { providerPaymentId: event.relatedPaymentId },
-            select: { id: true, provider: true, method: true },
-          })
-        : null;
-
-      await this.record(
-        tx,
-        event,
-        'FAILED',
-        payment?.provider === 'PAYMONGO' && payment.method === 'PAYMONGO'
-          ? payment.id
-          : null,
-        stale
-          ? 'STALE_DELIVERY'
-          : event.failed
-            ? 'PAYMENT_FAILED_REVIEW'
-            : 'INVALID_PAYMENT_FAILED_EVENT',
-      );
-
-      return 'REVIEW_REQUIRED';
-    }
+    if (event.type === PAYMENT_FAILED_EVENT)
+      return this.recordFailedPaymentEvent(tx, event, stale);
 
     if (event.type !== CHECKOUT_PAID_EVENT) {
       await this.record(tx, event, 'IGNORED', null, null);
@@ -286,6 +204,104 @@ export class PaymongoWebhookService {
       : newlyPaid
         ? 'PROCESSED'
         : 'DUPLICATE';
+  }
+
+  private async classifyPriorDelivery(
+    tx: Prisma.TransactionClient,
+    event: Event,
+  ): Promise<Outcome | null> {
+    const previous = await tx.paymentEvent.findUnique({
+      where: { providerEventId: event.id },
+    });
+    if (!previous) return null;
+
+    let proof: unknown;
+
+    try {
+      proof = JSON.parse(previous.payloadJson ?? 'null');
+    } catch {
+      proof = null;
+    }
+
+    const legacy =
+      previous.status === 'IGNORED' &&
+      !previous.errorMessage &&
+      (REFUND_EVENTS.includes(event.type) ||
+        event.type === PAYMENT_FAILED_EVENT) &&
+      object(proof)?.fingerprint === event.legacyFingerprint;
+
+    if (legacy) {
+      await tx.auditLog.create({
+        data: {
+          action: 'payment.webhook.legacy_reprocessed',
+          entityType: 'PaymentEvent',
+          entityId: previous.id,
+          detailsJson: JSON.stringify({
+            version: 1,
+            originalFingerprint: event.legacyFingerprint,
+          }),
+        },
+      });
+      return null;
+    }
+
+    if (object(proof)?.fingerprint !== event.fingerprint) {
+      await tx.paymentEvent.update({
+        where: { id: previous.id },
+        data: { errorMessage: 'EVENT_ID_CONFLICT' },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'payment.webhook.conflict',
+          entityType: 'PaymentEvent',
+          entityId: previous.id,
+        },
+      });
+
+      return 'REVIEW_REQUIRED';
+    }
+
+    // A repeated delivery must not hide an existing review requirement.
+    if (previous.errorMessage) return 'REVIEW_REQUIRED';
+
+    if (previous.status === 'PROCESSED') return 'DUPLICATE';
+
+    return previous.status === 'IGNORED' ? 'IGNORED' : 'REVIEW_REQUIRED';
+  }
+
+  private async recordFailedPaymentEvent(
+    tx: Prisma.TransactionClient,
+    event: Event,
+    stale: boolean,
+  ): Promise<Outcome> {
+    if (!event.failed && !event.relatedPaymentId) {
+      await this.record(tx, event, 'IGNORED', null, null);
+      return 'IGNORED';
+    }
+
+    const payment = event.relatedPaymentId
+      ? await tx.payment.findUnique({
+          where: { providerPaymentId: event.relatedPaymentId },
+          select: { id: true, provider: true, method: true },
+        })
+      : null;
+
+    await this.record(
+      tx,
+      event,
+      'FAILED',
+      payment?.provider === 'PAYMONGO' && payment.method === 'PAYMONGO'
+        ? payment.id
+        : null,
+      stale
+        ? 'STALE_DELIVERY'
+        : event.failed
+          ? 'PAYMENT_FAILED_REVIEW'
+          : 'INVALID_PAYMENT_FAILED_EVENT',
+    );
+
+    return 'REVIEW_REQUIRED';
   }
 
   private async refundEvent(

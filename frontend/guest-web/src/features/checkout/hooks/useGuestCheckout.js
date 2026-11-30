@@ -19,6 +19,10 @@ import {
   newBookingAttempt,
   saveBookingAttempt,
 } from "../utils/bookingAttempt.js";
+import {
+  paymentStateAfterPaidCheckout,
+  paymentStateBeforeCheckout,
+} from "../utils/checkoutPaymentState.js";
 
 import { getAccountBooking } from "../../booking/services/accountBookingsApi.js";
 import { guestBookingFeedback } from "../../booking/utils/guestBookingFeedback.js";
@@ -46,15 +50,6 @@ function initialState(apiScope) {
         "Tab recovery storage is unavailable. Do not submit another booking if an earlier result is uncertain. Enable session storage and reload, or contact the property.",
     };
   }
-}
-
-function fullyPaid(summary) {
-  return (
-    summary.status === "PAID" &&
-    !summary.requiresReview &&
-    summary.balanceDueCentavos === 0 &&
-    summary.reservationStatus === "CONFIRMED"
-  );
 }
 
 export default function useGuestCheckout(
@@ -103,65 +98,9 @@ export default function useGuestCheckout(
       },
     });
 
-    if (summary.requiresReview) {
-      publish({
-        payment: {
-          state: "REVIEW_REQUIRED",
-        },
-      });
-      return;
-    }
-
-    if (fullyPaid(summary)) {
-      publish({
-        payment: {
-          state: "PAID",
-        },
-      });
-      return;
-    }
-
-    if (
-      ["CANCELLED", "EXPIRED", "CHECKED_IN", "CHECKED_OUT"].includes(
-        summary.reservationStatus,
-      )
-    ) {
-      publish({
-        payment: {
-          state: "CLOSED",
-        },
-      });
-      return;
-    }
-
-    if (
-      receipt.paymentPreference ===
-      "PAY_AT_PROPERTY"
-    ) {
-      publish({
-        payment: {
-          state: "PROPERTY",
-        },
-      });
-      return;
-    }
-
-    if (
-      summary.status !== "UNPAID" ||
-      (
-        summary.reservationStatus === "PENDING" &&
-        (
-          !receipt.holdExpiresAt ||
-          Date.parse(receipt.holdExpiresAt) <=
-            Date.now()
-        )
-      )
-    ) {
-      publish({
-        payment: {
-          state: "REVIEW_REQUIRED",
-        },
-      });
+    const knownPaymentState = paymentStateBeforeCheckout(summary, receipt);
+    if (knownPaymentState !== null) {
+      publish({ payment: { state: knownPaymentState } });
       return;
     }
 
@@ -197,15 +136,7 @@ export default function useGuestCheckout(
           status: summary.reservationStatus,
         },
         payment: {
-          state: summary.requiresReview || summary.status === "REVIEW_REQUIRED"
-            ? "REVIEW_REQUIRED"
-            : ["CANCELLED", "EXPIRED", "CHECKED_IN", "CHECKED_OUT"].includes(
-                summary.reservationStatus,
-              )
-              ? "CLOSED"
-              : fullyPaid(summary)
-                ? "PAID"
-                : "REVIEW_REQUIRED",
+          state: paymentStateAfterPaidCheckout(summary),
         },
       });
 
