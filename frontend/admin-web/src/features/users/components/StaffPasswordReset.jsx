@@ -24,6 +24,7 @@ function ResetReview({ record, pending, onConfirm, onClose }) {
     };
   }, []);
 
+  // Handle a request to dismiss the reset review dialog.
   function requestClose() {
     if (!pending) onClose();
   }
@@ -98,6 +99,8 @@ export default function StaffPasswordReset({ record, reviewOpen }) {
 
   const pending = change.state.status === "pending";
 
+  // Submit the confirmed staff password reset.
+  // Wait for the reset request before reporting its outcome.
   async function confirmReset() {
     if (change.blocked) return;
     await change.run({

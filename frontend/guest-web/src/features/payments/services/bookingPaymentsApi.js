@@ -49,6 +49,7 @@ function validCheckoutUrl(value) {
   }
 }
 
+// Check the response before it can drive a checkout redirect.
 function readCheckout(response) {
   const result = response.data?.data;
 
@@ -96,6 +97,7 @@ function readPaymentSummary(response, expectedReservationNumber) {
   return result;
 }
 
+// Fetch the reservation payment summary.
 export async function getReservationPaymentSummary(
   reservationId,
   expectedReservationNumber,
@@ -118,6 +120,7 @@ export async function getReservationCheckout(reservationId, signal) {
   return readCheckout(response);
 }
 
+// Start checkout for an existing reservation.
 export async function startReservationCheckout({ reservationId, requestId }) {
   requireReservationId(reservationId);
   const response = await api.post(
@@ -128,6 +131,7 @@ export async function startReservationCheckout({ reservationId, requestId }) {
   return readCheckout(response);
 }
 
+// Fetch the previous attempt that may be eligible for retry.
 export async function getCheckoutRetryTarget(reservationId, signal) {
   requireReservationId(reservationId);
   const response = await api.get(
@@ -142,6 +146,7 @@ export async function getCheckoutRetryTarget(reservationId, signal) {
   return target;
 }
 
+// Retry checkout using the previous payment ID.
 export async function retryReservationCheckout({ reservationId, previousPaymentId, requestId }) {
   requireReservationId(reservationId);
   requireReservationId(previousPaymentId);

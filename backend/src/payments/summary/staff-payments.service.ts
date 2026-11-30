@@ -38,6 +38,7 @@ export class StaffPaymentsService {
     private readonly ownership: OwnershipService,
   ) {}
 
+  // Reject callers without a staff role.
   private assertStaff(
     actor: AuthenticatedUser | undefined,
   ) {
@@ -71,6 +72,7 @@ export class StaffPaymentsService {
     return properties[0].id;
   }
 
+  // Load payment records for the staff payments list.
   list(
     actor: AuthenticatedUser | undefined,
     query: StaffPaymentsQueryDto =
@@ -182,6 +184,8 @@ export class StaffPaymentsService {
     });
   }
 
+  // Load one payment record and its details.
+  // Load payment details within the caller's property scope.
   detail(
     id: string,
     actor: AuthenticatedUser | undefined,

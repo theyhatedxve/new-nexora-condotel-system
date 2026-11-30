@@ -91,6 +91,7 @@ export class PaymentReconciliationService {
     return properties[0].id;
   }
 
+  // Read the saved result of a reconciliation request for recovery.
   async requestStatus(
     requestId: string,
     input: ReconciliationStatusQueryDto,
@@ -280,6 +281,7 @@ export class PaymentReconciliationService {
       }
     }
 
+    // Load the reconciliation queue pages for staff review.
     async pages(
       query: ReconciliationPagesDto,
       identity: AuthenticatedUser | undefined,
@@ -370,6 +372,7 @@ export class PaymentReconciliationService {
       }
     }
 
+  // Check provider evidence and reconcile the payment.
   async payment(
     id: string,
     input: ReconcilePaymentDto,
@@ -442,6 +445,7 @@ export class PaymentReconciliationService {
     }
   }
 
+  // Check provider evidence and reconcile the refund.
   async refund(
     id: string,
     input: ReconcileRefundDto,

@@ -6,6 +6,7 @@ import GuestCredentialFeedback from "../components/GuestCredentialFeedback.jsx";
 import GuestNewPasswordFields from "../components/GuestNewPasswordFields.jsx";
 import "../styles/guest-auth.css";
 
+// Read the token from the email link and remove it from the browser URL.
 function CredentialForm({ reset, location }) {
   const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get("token") ||
     new URLSearchParams(location.search).get("token") || "");
@@ -18,6 +19,7 @@ function CredentialForm({ reset, location }) {
     window.history.replaceState(window.history.state, "", url.pathname + url.search);
   }, []);
 
+  // Submit the emailed token to reset a password or confirm an email change.
   function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -49,6 +51,7 @@ function CredentialForm({ reset, location }) {
   );
 }
 
+// Choose the reset password or email confirmation screen.
 export default function GuestCredentialLink({ reset = false }) {
   const location = useLocation();
   return (

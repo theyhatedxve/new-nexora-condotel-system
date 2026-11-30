@@ -32,6 +32,7 @@ export class PaymongoWebhookService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  // Verify the webhook before processing the payment event.
   async handle(raw: unknown, signature: unknown) {
     const verified = verifyPaymongoWebhook(raw, signature);
     const event = parseWebhook(verified.body);
@@ -53,6 +54,7 @@ export class PaymongoWebhookService {
     }
   }
 
+  // Classify the event before applying changes within the transaction.
   private async process(
     tx: Prisma.TransactionClient,
     event: Event,
@@ -206,6 +208,7 @@ export class PaymongoWebhookService {
         : 'DUPLICATE';
   }
 
+  // Check if PayMongo already sent this event.
   private async classifyPriorDelivery(
     tx: Prisma.TransactionClient,
     event: Event,
@@ -270,6 +273,7 @@ export class PaymongoWebhookService {
     return previous.status === 'IGNORED' ? 'IGNORED' : 'REVIEW_REQUIRED';
   }
 
+  // Record the failed event and preserve any existing review requirement.
   private async recordFailedPaymentEvent(
     tx: Prisma.TransactionClient,
     event: Event,
@@ -376,6 +380,7 @@ export class PaymongoWebhookService {
     return problem ? 'REVIEW_REQUIRED' : changed ? 'PROCESSED' : 'DUPLICATE';
   }
 
+  // Apply verified payment evidence within the caller's transaction.
   async reconcileInTransaction(
     tx: Prisma.TransactionClient,
     paymentId: string,

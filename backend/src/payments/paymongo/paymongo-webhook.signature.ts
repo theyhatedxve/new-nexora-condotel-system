@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { BadRequestException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 
 // Signature timestamp age is a delivery-safety signal, not booking expiry.
+// Check the signature against the original request body.
+// Check the timestamp and signature before trusting the event.
 export function verifyPaymongoWebhook(raw: unknown, header: unknown, now = Date.now()) {
   const secret = process.env.PAYMONGO_TEST_WEBHOOK_SECRET ?? '';
   if (!secret || secret !== secret.trim() || secret.length > 512) {

@@ -35,14 +35,18 @@ type StaffRequest = Request & {
   user?: AuthenticatedUser;
 };
 
+// @Controller sets the common URL prefix for these routes.
 @Controller('staff/users')
+// @Roles lists the account roles allowed to use this route or controller.
 @Roles('SUPER_ADMIN', 'ADMIN')
+// @Throttle limits how many requests are allowed within the time window.
 @Throttle({
   default: { limit: 30, ttl: 60_000 },
 })
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
+  // Reject account changes from origins outside the staff allowlist.
   private requireOrigin(origin: string | undefined): void {
     if (!origin || !getAllowedOrigins().includes(origin)) {
       throw new ForbiddenException(
@@ -51,8 +55,11 @@ export class UsersController {
     }
   }
 
+  // @Get handles HTTP GET requests at the path shown.
   @Get()
+  // This @Header tells browsers and caches not to store the response.
   @Header('Cache-Control', 'no-store')
+  // This @Header says the response can differ by authorization and browser origin.
   @Header('Vary', 'Authorization, Origin')
   async list(
     @Query() query: StaffListQueryDto,
@@ -75,6 +82,7 @@ export class UsersController {
     };
   }
 
+  // @Post handles HTTP POST requests at the path shown.
   @Post()
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
@@ -93,12 +101,14 @@ export class UsersController {
     };
   }
 
+  // @Patch handles HTTP PATCH requests for the fields being updated.
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
+  // Pass the target staff ID and validated changes to the service.
   async update(
     @Param('id') id: string,
     @Body() input: UpdateStaffUserDto,
@@ -113,10 +123,12 @@ export class UsersController {
   }
 
   @Post(':id/reset-password')
+  // @HttpCode(200) returns HTTP 200 OK on success, including for this POST.
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  // Handle a password reset for another staff account.
   async resetPassword(
     @Param('id') id: string,
     @Body() input: StaffVersionDto,

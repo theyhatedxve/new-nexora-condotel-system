@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getGuestBookingPaymentSummary } from "../../checkout/services/guestBookingApi.js";
 import { guestBookingFeedback } from "../../booking/utils/guestBookingFeedback.js";
 
+// Fetch the backend payment summary after checkout.
 export default function usePaymentReturnSummary({ booking }) {
   const [state, setState] = useState({
     status: "loading",
@@ -9,6 +10,7 @@ export default function usePaymentReturnSummary({ booking }) {
     checkedAt: null,
   });
 
+  // Fetch a new summary when the booking changes and cancel the previous request on cleanup.
   useEffect(() => {
     const controller = new AbortController();
 

@@ -8,6 +8,7 @@ import {
   changeStaffCredential, getStaffProfile, saveStaffProfile,
 } from "../services/staffProfileApi.js";
 
+// Turn a backend error into a message the form can show.
 function failureMessage(error) {
   const message = error.response?.data?.message;
   if (Array.isArray(message)) return message.join(" ");
@@ -24,6 +25,7 @@ export default function useStaffProfile() {
   const [feedback, setFeedback] = useState(null);
   const submitting = useRef(false);
 
+  // Clear uncertain save state and fetch the latest profile.
   function reload() {
     if (submitting.current) return;
     setUnknown(false);
@@ -31,6 +33,8 @@ export default function useStaffProfile() {
     resource.reload();
   }
 
+  // Send the selected staff profile or credential change.
+  // This async handler awaits the API call before showing success or clearing the session.
   async function submit(event, kind) {
     event.preventDefault();
     if (submitting.current || unknown || resource.status !== "ready") return;

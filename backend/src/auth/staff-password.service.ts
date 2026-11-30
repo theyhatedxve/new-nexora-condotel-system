@@ -28,10 +28,12 @@ export class StaffPasswordService {
     private readonly passwords: PasswordService,
   ) {}
 
+  // Hash the invitation token before looking it up.
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
   }
 
+  // Save the new password and revoke old sessions together.
   private async finish(
     tx: Prisma.TransactionClient,
     userId: string,
@@ -72,6 +74,8 @@ export class StaffPasswordService {
     });
   }
 
+  // Set the password from a staff invitation.
+  // Check the invitation token before setting the password.
   async setupPassword(
     input: SetupStaffPasswordDto,
   ): Promise<{ message: string }> {
@@ -150,6 +154,7 @@ export class StaffPasswordService {
     };
   }
 
+  // Replace a temporary staff password.
   async changeTemporaryPassword(
     input: ChangeTemporaryPasswordDto,
   ): Promise<{ message: string }> {

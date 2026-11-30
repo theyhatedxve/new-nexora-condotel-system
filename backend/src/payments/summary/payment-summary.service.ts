@@ -31,6 +31,7 @@ export class PaymentSummaryService {
       OwnershipService,
   ) {}
 
+  // Return the payment summary after checking reservation access.
   forUser(
     reservationId: string,
     actor: AuthenticatedUser | undefined,
@@ -80,6 +81,7 @@ export class PaymentSummaryService {
     );
   }
 
+  // Load payment evidence and build the reservation summary.
   private async read(
     tx: Prisma.TransactionClient,
     identity:

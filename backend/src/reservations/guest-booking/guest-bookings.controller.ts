@@ -30,7 +30,9 @@ import {
 
 type GuestRequest = Request & { user: AuthenticatedUser };
 
+// @Controller sets the common URL prefix for these routes.
 @Controller('guest/reservations')
+// @Roles lists the account roles allowed to use this route or controller.
 @Roles('GUEST')
 export class GuestBookingsController {
   constructor(
@@ -46,6 +48,7 @@ export class GuestBookingsController {
     }
   }
 
+  // Find the booking by reference and check that it belongs to the guest.
   private async owned(reference: string, identity: AuthenticatedUser) {
     const booking = await this.prisma.reservation.findFirst({
       where: { reservationNumber: reference, guest: { userId: identity.id } },
@@ -78,8 +81,11 @@ export class GuestBookingsController {
     };
   }
 
+  // @Get handles HTTP GET requests at the path shown.
   @Get('profile')
+  // This @Header tells browsers and caches not to store the response.
   @Header('Cache-Control', 'no-store')
+  // This @Header says the response can differ by authorization and browser origin.
   @Header('Vary', 'Authorization, Origin')
   async profile(@Req() request: GuestRequest) {
     return { data: await this.bookings.profile(request.user) };
@@ -92,9 +98,13 @@ export class GuestBookingsController {
     return { data: await this.owned(reference, request.user) };
   }
 
+  // @Post handles HTTP POST requests at the path shown.
   @Post()
+  // @HttpCode(200) returns HTTP 200 OK on success, including for this POST.
   @HttpCode(200)
+  // @Throttle limits how many requests are allowed within the time window.
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  // Handle a new guest booking request.
   async create(
     @Body() input: CreateGuestBookingDto,
     @Headers('origin') origin: string | undefined,
@@ -107,6 +117,7 @@ export class GuestBookingsController {
   @Post('recover')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  // Return the outcome of a previous booking attempt.
   async recover(
     @Body() input: RecoverGuestBookingDto,
     @Headers('origin') origin: string | undefined,
@@ -133,6 +144,7 @@ export class GuestBookingsController {
   @Post('checkout')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  // Start online checkout for the guest's booking.
   async createCheckout(
     @Body() input: CreateGuestBookingCheckoutDto,
     @Headers('origin') origin: string | undefined,
@@ -145,6 +157,7 @@ export class GuestBookingsController {
 
   @Post('payment-summary')
   @HttpCode(200)
+  // Return the payment summary for the guest's booking.
   async summary(
     @Body() input: GuestBookingCheckoutScopeDto,
     @Headers('origin') origin: string | undefined,

@@ -32,6 +32,7 @@ export class StaffProfileService {
     private readonly passwords: PasswordService,
   ) {}
 
+  // Load the active staff account and check its version when the request supplies one.
   private async current(
     identity: AuthenticatedUser | undefined,
     expectedVersion?: string,
@@ -68,6 +69,7 @@ export class StaffProfileService {
     }
   }
 
+  // Save changes and the audit entry in one transaction. Credential changes also revoke sessions.
   private async write(
     user: ProfileUser,
     changes: Prisma.UserUpdateManyMutationInput,
@@ -129,10 +131,12 @@ export class StaffProfileService {
     }
   }
 
+  // Load the signed-in staff profile.
   async read(identity: AuthenticatedUser | undefined) {
     return profileView(await this.current(identity));
   }
 
+  // Save staff profile details.
   async update(input: UpdateMyProfileDto, identity: AuthenticatedUser | undefined) {
     const user = await this.current(identity, input.updatedAt);
     return this.write(user, {
@@ -140,6 +144,8 @@ export class StaffProfileService {
     }, 'STAFF_PROFILE_UPDATED', ['name', 'phone', 'address']);
   }
 
+  //Change Email Address Backend
+  // Require the current password before saving the new sign-in address.
   async changeEmail(input: ChangeMyEmailDto, identity: AuthenticatedUser | undefined) {
     const user = await this.current(identity, input.updatedAt);
     await this.verifyCurrentPassword(user, input.currentPassword);
@@ -151,6 +157,8 @@ export class StaffProfileService {
     return { id: user.id, signInAgain: true };
   }
 
+  //Change User Password Backend
+  // Check the current password and confirmation before hashing the replacement.
   async changePassword(input: ChangeMyPasswordDto, identity: AuthenticatedUser | undefined) {
     const user = await this.current(identity, input.updatedAt);
     await this.verifyCurrentPassword(user, input.currentPassword);

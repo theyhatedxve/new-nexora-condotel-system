@@ -7,6 +7,8 @@ import { ReturnView } from "../components/ReturnView.jsx";
 import "../../checkout/styles/checkout.css";
 import "../styles/payment-return.css";
 
+// Show the payment status after returning from PayMongo.
+// Use the return context and backend summary to decide what the guest sees.
 export default function PaymentReturn() {
   const { context } = usePaymentReturnContext();
 

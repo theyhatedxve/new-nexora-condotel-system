@@ -11,6 +11,7 @@ export type BookingEmailMessage = {
 
 @Injectable()
 export class EmailService {
+  // Read the SMTP settings and reject missing or invalid values.
   private configuration() {
     const host = process.env.SMTP_HOST;
     const port = Number(process.env.SMTP_PORT);
@@ -27,6 +28,7 @@ export class EmailService {
     return { host, port, username, password, from };
   }
 
+  // Open an SMTP transport with TLS and time limits.
   private transport(config: ReturnType<EmailService['configuration']>) {
     return nodemailer.createTransport({
       host: config.host,
@@ -44,6 +46,7 @@ export class EmailService {
     this.configuration();
   }
 
+  // Send the guest account activation link.
   async sendVerificationEmail(email: string, token: string): Promise<void> {
     const config = this.configuration();
     const verificationUrl = process.env.AUTH_VERIFY_URL;
@@ -82,6 +85,8 @@ export class EmailService {
     }
   }
 
+  // Send a reset or email change link.
+  // Put the token in the URL fragment so it stays out of the initial page request.
   async sendGuestCredentialEmail(
     email: string, token: string, purpose: 'RESET_PASSWORD' | 'CHANGE_EMAIL',
   ): Promise<void> {
@@ -94,10 +99,12 @@ export class EmailService {
         (process.env.NODE_ENV === 'production' && base.protocol !== 'https:')) {
       throw new Error('Invalid guest email URL configuration.');
     }
+ 
     // Build links from trusted configuration, never a request's Host header.
     requireAuthRealmOrigin('guest', base.origin);
     const reset = purpose === 'RESET_PASSWORD';
     const url = new URL(reset ? '/reset-password' : '/confirm-email', base);
+   
     // Fragments are not sent to the web server or included in Referer headers.
     url.hash = new URLSearchParams({ token }).toString();
     const transport = this.transport(config);
@@ -116,6 +123,7 @@ export class EmailService {
     } finally { transport.close(); }
   }
 
+  // Send the booking confirmation and report SMTP acceptance.
   async sendBookingConfirmation(
     message: BookingEmailMessage,
   ): Promise<'SMTP_ACCEPTED' | 'UNKNOWN'> {

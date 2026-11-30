@@ -3,6 +3,7 @@ import { useAuth } from "../useAuth.js";
 import useStaffPassword from "../hooks/useStaffPassword.js";
 import "../../users/styles/staff-users.css";
 
+// Select the password setup or replacement screen based on the route mode.
 export default function StaffPassword({ mode }) {
   const location = useLocation();
 
@@ -14,6 +15,7 @@ export default function StaffPassword({ mode }) {
   );
 }
 
+// Show the invitation or temporary password form.
 function StaffPasswordForm({ mode }) {
   const auth = useAuth();
   const password = useStaffPassword(mode);

@@ -44,6 +44,7 @@ export class CheckoutService {
     private readonly expiration: PaymongoCheckoutExpirationAdapter = new PaymongoCheckoutExpirationAdapter(),
   ) {}
 
+  // Start checkout after checking access to the reservation.
   startForUser(
     id: string,
     requestId: string,
@@ -94,6 +95,7 @@ export class CheckoutService {
     return this.reserve(access, requestId, tx);
   }
 
+  // Retry checkout after checking the previous payment attempt.
   async retryForUser(
     id: string,
     previousPaymentId: string,
@@ -350,6 +352,7 @@ export class CheckoutService {
     });
   }
 
+  // Claim a payment attempt before asking PayMongo to create a session.
   private reserve(access: Access, requestId: string, transaction?: Prisma.TransactionClient) {
     if (!isUUID(requestId, '4')) {
       throw new BadRequestException('A UUID v4 requestId is required.');
@@ -445,6 +448,7 @@ export class CheckoutService {
     return this.finish(access, prepared);
   }
 
+  // Call PayMongo outside the database transaction and record the result.
   private async finish(
     access: Access,
     prepared: Awaited<ReturnType<CheckoutService['reserve']>>,

@@ -2,6 +2,7 @@ import StaffDataState from "../../../shared/components/StaffDataState.jsx";
 import { ROLE_LABELS } from "../../../app/staffNavigation.js";
 import useStaffProfile from "../hooks/useStaffProfile.js";
 
+// Set the autocomplete hint for a current or new password.
 function PasswordField({ label, name, isNew = false }) {
   return (
     <label className="staff-profile__field">
@@ -12,6 +13,7 @@ function PasswordField({ label, name, isNew = false }) {
   );
 }
 
+// Show staff profile, email, and password forms.
 export default function MyProfile() {
   const flow = useStaffProfile();
   const profile = flow.resource.status === "ready" ? flow.resource.data : null;
@@ -45,23 +47,31 @@ export default function MyProfile() {
               <fieldset disabled={disabled}>
                 <legend className="staff-profile__sr-only">Personal details</legend>
                 <div className="staff-profile__grid">
+
+                  {/* Change or Edit Full Name */}
                   <label className="staff-profile__field">
                     <span>Full name</span>
                     <input name="name" required maxLength={100} autoComplete="name" defaultValue={profile.name} />
                   </label>
+
+                  {/* Change or Edit Phone Number */}
                   <label className="staff-profile__field">
                     <span>Phone number</span>
                     <input name="phone" type="tel" maxLength={30} autoComplete="tel" defaultValue={profile.phone} />
                   </label>
                 </div>
+
+                {/* Change or Edit Address */}
                 <label className="staff-profile__field">
                   <span>Address</span>
                   <textarea name="address" rows={3} maxLength={300} autoComplete="street-address"
                     defaultValue={profile.address} />
                 </label>
+
                 <button className="staff-profile__primary" type="submit">
                   {flow.busy ? "Please wait..." : "Save personal details"}
                 </button>
+
               </fieldset>
             </form>
           </section>
@@ -69,6 +79,9 @@ export default function MyProfile() {
           <h2 className="staff-profile__security-title">Sign-in security</h2>
           <p>Email and password changes end all existing sessions.</p>
 
+
+
+        {/* Change Signing Email */}
           <details className="staff-profile__card">
             <summary>Change sign-in email</summary>
             <form onSubmit={(event) => void flow.submit(event, "email")}>
@@ -85,6 +98,7 @@ export default function MyProfile() {
             </form>
           </details>
 
+        {/* Change Password */}
           <details className="staff-profile__card">
             <summary>Change password</summary>
             <form onSubmit={(event) => void flow.submit(event, "password")}>

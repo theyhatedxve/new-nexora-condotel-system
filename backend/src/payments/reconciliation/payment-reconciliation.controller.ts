@@ -26,7 +26,9 @@ import {
 } from '../dto/reconciliation.dto.js';
 import { PaymentReconciliationService } from './payment-reconciliation.service.js';
 
+// @Controller sets the common URL prefix for these routes.
 @Controller('payments')
+// @Roles lists the account roles allowed to use this route or controller.
 @Roles('SUPER_ADMIN')
 export class PaymentReconciliationController {
   constructor(private readonly reconciliation: PaymentReconciliationService) {}
@@ -36,9 +38,13 @@ export class PaymentReconciliationController {
       throw new ForbiddenException('Request origin is not allowed.');
   }
 
+  // @Get handles HTTP GET requests at the path shown.
   @Get('reconciliation')
+  // This @Header tells browsers and caches not to store the response.
   @Header('Cache-Control', 'no-store')
+  // This @Header says the response can differ by authorization and browser origin.
   @Header('Vary', 'Authorization, Origin')
+  // @Throttle limits how many requests are allowed within the time window.
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   async list(
     @Query() query: ReconciliationListDto,
@@ -68,6 +74,7 @@ export class PaymentReconciliationController {
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
+  // Look up the saved reconciliation request so staff can recover its outcome.
   async requestStatus(
     @Param() params: ReconciliationRequestParamsDto,
     @Query() query: ReconciliationStatusQueryDto,
@@ -82,11 +89,14 @@ export class PaymentReconciliationController {
     };
   }
 
+  // @Post handles HTTP POST requests at the path shown.
   @Post(':paymentId/reconcile')
+  // @HttpCode(200) returns HTTP 200 OK on success, including for this POST.
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  // Handle reconciliation for a payment record.
   async payment(
     @Param('paymentId') id: string,
     @Body() input: ReconcilePaymentDto,
@@ -102,6 +112,7 @@ export class PaymentReconciliationController {
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  // Handle reconciliation for a refund record.
   async refund(
     @Param('refundId') id: string,
     @Body() input: ReconcileRefundDto,

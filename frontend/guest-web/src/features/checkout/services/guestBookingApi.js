@@ -47,6 +47,7 @@ function requireReference(value) {
   }
 }
 
+// Check the booking response before the website uses its details.
 function readReceipt(response, requestId) {
   const result = response.data?.data;
 
@@ -178,6 +179,7 @@ function readCheckout(response) {
   };
 }
 
+// Submit a new guest booking.
 export async function createGuestBooking(input) {
   const response = await api.post(
     BOOKING_PATH,
@@ -194,6 +196,7 @@ export async function createGuestBooking(input) {
   );
 }
 
+// Look up the outcome of a previous booking request.
 export async function recoverGuestBooking({
   requestId,
   recoveryToken,
@@ -238,6 +241,7 @@ export async function getGuestBookingCheckout(
   return readCheckout(response);
 }
 
+// Start checkout for the guest's booking.
 export async function startGuestBookingCheckout({
   requestId,
   expectedReservationNumber,

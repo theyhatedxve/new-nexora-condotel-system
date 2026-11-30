@@ -30,6 +30,7 @@ export class GuestCredentialsService {
     private readonly email: EmailService,
   ) {}
 
+  // Require an active guest account that matches the signed-in identity.
   private async current(identity: AuthenticatedUser | undefined) {
     if (!identity?.id) throw new UnauthorizedException('Sign in to continue.');
     if (identity.role !== 'GUEST') throw new ForbiddenException('Guest access is required.');
@@ -62,6 +63,7 @@ export class GuestCredentialsService {
     return this.passwords.hashPassword(input.newPassword);
   }
 
+  // Write credentials, invalidate links, and revoke sessions in one transaction.
   private async apply(
     tx: Prisma.TransactionClient, user: GuestUser,
     changes: { email: string } | { passwordHash: string }, action: string,
@@ -86,6 +88,7 @@ export class GuestCredentialsService {
     return { signInAgain: true };
   }
 
+  // Check the current password and save a new one.
   async changePassword(input: GuestPasswordChangeDto, identity: AuthenticatedUser | undefined) {
     const user = await this.current(identity);
     await this.reauthenticate(user, input.currentPassword);
@@ -116,6 +119,7 @@ export class GuestCredentialsService {
     return issued ? token : null;
   }
 
+  // Send a reset link for an eligible guest.
   async forgotPassword(input: GuestRecoveryEmailDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: input.email.trim().toLowerCase() }, include: { role: true },
@@ -136,6 +140,7 @@ export class GuestCredentialsService {
     });
   }
 
+  // Check the password and send a link to the new address.
   async requestEmailChange(input: GuestEmailChangeDto, identity: AuthenticatedUser | undefined) {
     const user = await this.current(identity);
     await this.reauthenticate(user, input.currentPassword);
@@ -154,6 +159,7 @@ export class GuestCredentialsService {
     return { message: 'A confirmation link was sent to your new email. Your current sign-in email remains active until you confirm. The link expires in 30 minutes.' };
   }
 
+  // Check that the token is unused, unexpired, and issued for this action.
   private async link(token: string, purpose: GuestCredentialPurpose) {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new BadRequestException(INVALID_LINK);
     const record = await this.prisma.guestCredentialToken.findUnique({
@@ -186,12 +192,14 @@ export class GuestCredentialsService {
     }
   }
 
+  // Use a valid reset link to replace the password.
   async resetPassword(input: GuestPasswordResetDto) {
     const record = await this.link(input.token, 'RESET_PASSWORD');
     const passwordHash = await this.newPassword(record.user, input);
     return this.consume(record, { passwordHash }, 'GUEST_PASSWORD_RESET');
   }
 
+  // Use a valid link to change the sign-in email.
   async confirmEmailChange(input: GuestCredentialTokenDto) {
     const record = await this.link(input.token, 'CHANGE_EMAIL');
     if (!record.pendingEmail) throw new BadRequestException(INVALID_LINK);

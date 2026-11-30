@@ -1,5 +1,3 @@
-// CREATE: backend/src/payments/pay-at-property.service.ts
-
 import { createHash } from 'node:crypto';
 import { enqueuePaymentUpdateInTx } from '../../notifications/booking-updates.queue.js';
 import {
@@ -42,6 +40,8 @@ export class PayAtPropertyService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  // Validate and record the reservation's on-site payment.
+  // Reuse the receipt for a matching retry so the same collection is not recorded twice.
   async record(
     reservationId: string,
     input: RecordPropertyPaymentDto,

@@ -163,6 +163,7 @@ export class UsersService {
     return user;
   }
 
+  // Reject edits based on an older version of the staff record.
   private assertVersion(
     current: StaffUserRecord,
     expected: string,
@@ -210,6 +211,7 @@ export class UsersService {
     };
   }
 
+  // Revoke the staff member's existing access when account security changes.
   private async invalidateAccess(
     tx: Prisma.TransactionClient,
     userId: string,
@@ -531,6 +533,8 @@ export class UsersService {
     });
   }
 
+  // Reset a staff account to the configured temporary password.
+  // Require the staff member to replace the temporary password at sign-in.
   async resetDefaultPassword(
     id: string,
     input: StaffVersionDto,

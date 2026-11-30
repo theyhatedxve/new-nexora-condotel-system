@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { formatPesos } from "../../../shared/utils/formatters.js";
 import usePropertyCollectionForm from "../hooks/usePropertyCollectionForm.js";
 
+// Show the form for recording an on-site payment.
+// Use the collection hook for form input, review, and submission.
 export default function PropertyCollection({ reservationId, record, payment, onReload }) {
   const {
     amount,

@@ -1,6 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { getAllowedOrigins } from '../../auth/auth.config.js';
 
+// Accept checkout links only from the expected HTTPS PayMongo host.
 export function validCheckoutUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   try {
@@ -12,6 +13,7 @@ export function validCheckoutUrl(value: unknown): value is string {
 
 @Injectable()
 export class PaymongoAdapter {
+  // Validate the test key, supported payment methods, and return URL.
   settings() {
     const secret = process.env.PAYMONGO_TEST_SECRET_KEY ?? '';
     const rawReturn = process.env.PAYMONGO_RETURN_URL ?? '';
@@ -29,6 +31,7 @@ export class PaymongoAdapter {
     }
   }
 
+  // Create a hosted checkout session through PayMongo.
   async create(input: { paymentId: string; reference: string; amountCentavos: number },
     settings: ReturnType<PaymongoAdapter['settings']>) {
         const success = new URL(

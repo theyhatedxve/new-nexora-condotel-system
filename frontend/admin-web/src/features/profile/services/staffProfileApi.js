@@ -8,6 +8,7 @@ function requireActor(userId) {
   }
 }
 
+// Check that the response belongs to the signed-in staff member.
 function readProfile(response, userId) {
   const profile = response.data?.data;
   if (
@@ -25,6 +26,7 @@ function readProfile(response, userId) {
   return profile;
 }
 
+// Fetch the profile. The abort signal lets callers cancel an outdated request.
 export async function getStaffProfile(userId, signal) {
   requireActor(userId);
   const response = await api.get("/staff/profile", { signal });
@@ -32,6 +34,7 @@ export async function getStaffProfile(userId, signal) {
   return readProfile(response, userId);
 }
 
+// Save staff profile details.
 export async function saveStaffProfile(userId, input) {
   requireActor(userId);
   const response = await api.patch("/staff/profile", input);
@@ -39,6 +42,7 @@ export async function saveStaffProfile(userId, input) {
   return readProfile(response, userId);
 }
 
+// Send a staff email or password change.
 export async function changeStaffCredential(userId, kind, input) {
   requireActor(userId);
   if (!["email", "password"].includes(kind)) {

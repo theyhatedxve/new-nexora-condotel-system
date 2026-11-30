@@ -189,6 +189,7 @@ export class RefundsService {
     }
   }
 
+  // Validate the ledger before recording a refund request.
   private async reserve(
     paymentId: string,
     input: CreateRefundDto,
@@ -376,6 +377,7 @@ export class RefundsService {
     });
   }
 
+  // Record the provider's result for an existing refund.
   private async apply(id: string, outcome: ProviderRefund) {
     return withInventoryWrite(this.prisma, async (tx) => {
       if ((await settlePaymongoRefund(tx, id, outcome)) === 'REVIEW_REQUIRED') {
@@ -386,6 +388,7 @@ export class RefundsService {
     });
   }
 
+  // Check refund eligibility and record the refund request.
   async create(
     paymentId: string,
     input: CreateRefundDto,
