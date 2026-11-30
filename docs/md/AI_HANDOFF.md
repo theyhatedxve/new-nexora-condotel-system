@@ -274,7 +274,7 @@ as finalized. It retains the Hello World! template assertion and uses
 AppModule without an isolated Prisma override.
 
 NFC remains postponed. Production deployment remains deferred.
-Consult [the current checkpoint](MD_Files/AGENTS.md) before further changes.
+Consult [the current checkpoint](../MD_Files/AGENTS.md) before further changes.
 
 Earlier handoff checkpoints below remain historical context.
 
@@ -305,7 +305,7 @@ the owner's final acceptance.
 There is no remaining screen batch in this approved redesign.
 The owner selects the next maintenance or enhancement task.
 
-Consult [the current project checkpoint](MD_Files/AGENTS.md)
+Consult [the current project checkpoint](../MD_Files/AGENTS.md)
 before starting further work.
 
 NFC functionality remains postponed.
@@ -361,7 +361,7 @@ Preserve the encryption keys required by each database and its backups.
 
 The owner selects the next maintenance or enhancement task.
 
-Consult [the current project checkpoint](MD_Files/AGENTS.md) before changes.
+Consult [the current project checkpoint](../MD_Files/AGENTS.md) before changes.
 Follow the current authorization workflow and owner-run verification rules.
 
 ### Historical records
@@ -383,7 +383,7 @@ exists. Recovery instructions verify that column and migration history before
 reconciling its record and deploying the remaining migrations. Recovery output
 is pending. The owner runs migrations, tests, lint, builds, and browser checks.
 Next, recover the five Phase 4 test databases, rerun backend checks, and obtain
-browser acceptance. Use [AGENTS.md](MD_Files/AGENTS.md) for exact names and status.
+browser acceptance. Use [AGENTS.md](../MD_Files/AGENTS.md) for exact names and status.
 
 ## Historical continuation checkpoint — 2026-11-14
 
@@ -405,7 +405,7 @@ Use the current checkpoint in AGENTS.md. Earlier transfer records and
 accountless implementation descriptions below are historical.
 
 Updated 2026-11-03. This is a continuation of implemented work, not a request to
-restart the redesign. Read [AGENTS.md](MD_Files/AGENTS.md), especially section J, and the
+restart the redesign. Read [AGENTS.md](../MD_Files/AGENTS.md), especially section J, and the
 relevant guides before proposing another change. This document is suitable for
 uploading to another AI account; it contains no credentials or guest records.
 
@@ -418,7 +418,7 @@ has `styles/tokens.css`. Backend services use feature-local policy, projection,
 validation, refund-settlement, and reconciliation helpers while retaining their
 authorization and transaction boundaries.
 
-Use [AGENTS.md section K](MD_Files/AGENTS.md)
+Use [AGENTS.md section K](../MD_Files/AGENTS.md)
 and the [current directory updates](DIRECTORY_STRUCTURE.md#21-current-refactor-directory-updates-2026-11-10)
 for these file locations and verification records. This addition records source
 organization only; it does not establish new browser, backend runtime, or
@@ -429,8 +429,8 @@ provider acceptance, or change the historical instructions below.
 - Start with read-only inspection and compare this checkpoint with actual files.
 - Follow [NEXORA Architecture v2.1](NEXORA_ARCHITECTURE_V2.1.md),
   [coding patterns](CODING_PATTERNS.md), [principles](CODING_PRINCIPLES.md),
-  [development rules](DEVELOPMENT_RULES.md), [security](SECURITY.md) and
-  [design guidelines](MD_Files/design_guidelines.md). The owner's revised booking policy
+  [development rules](DEVELOPMENT_RULES.md), [security](../SECURITY.md) and
+  [design guidelines](../MD_Files/design_guidelines.md). The owner's revised booking policy
   below supersedes the earlier Pay at Property auto-confirmation policy.
 - Earlier conversation reached owner-reported Step 10.5 acceptance and a request
   to continue Step 11.2 before cleanup/redesign. NFC was postponed. This is

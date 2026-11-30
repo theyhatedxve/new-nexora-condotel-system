@@ -6,7 +6,7 @@
 
 - Added My Account password changes, verified sign-in email replacement, and Forgot/Reset Password to the Guest Website, using the existing auth/email/session infrastructure.
 - Added five guest credential routes and an additive GuestCredentialToken migration. Credential links are purpose-bound, hashed, single-use, expire after 30 minutes, and become invalid after credential changes. Email remains unchanged until explicit confirmation. Successful changes revoke existing sessions without changing booking contact/history records.
-- Added isolated service/HTTP/email/migration regression tests and an automated guest client-service check. Backend/guest builds, guest lint, and focused backend lint were run successfully. Exact commands and deployment/rollback guidance are in [GUEST_ACCOUNT_SECURITY.md](../GUEST_ACCOUNT_SECURITY.md).
+- Added isolated service/HTTP/email/migration regression tests and an automated guest client-service check. Backend/guest builds, guest lint, and focused backend lint were run successfully. Exact commands and deployment/rollback guidance are in [GUEST_ACCOUNT_SECURITY.md](../md/GUEST_ACCOUNT_SECURITY.md).
 - Prisma Client was generated. No development migration, database reset, real SMTP delivery, or real account change was performed. Browser access was blocked before the existing window was opened. No Obsidian notes were read or saved because the connector was unavailable.
 - Next owner checks: back up the stopped database, apply migrations, verify configured email delivery, and exercise the three guest journeys on desktop/mobile and with keyboard navigation.
 
@@ -421,8 +421,8 @@ Use this dated checkpoint for project progress. Earlier pending statuses,
 continuation tasks, and phase gates describe their historical checkpoints.
 The original instruction-draft metadata remains retained below.
 
-See [local setup](../LOCAL_PROTOTYPE_SETUP.md) and
-[handoff instructions](../AI_HANDOFF.md).
+See [local setup](../md/LOCAL_PROTOTYPE_SETUP.md) and
+[handoff instructions](../md/AI_HANDOFF.md).
 
 ## 1. Role and responsibilities
 

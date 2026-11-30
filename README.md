@@ -22,8 +22,8 @@ All 14 migrations, uploaded images, encryption configuration, and
 recovery copies are retained.
 
 See:
-- [Current directory map](docs/DIRECTORY_STRUCTURE.md)
-- [Current handoff and command paths](docs/AI_HANDOFF.md)
+- [Current directory map](docs/md/DIRECTORY_STRUCTURE.md)
+- [Current handoff and command paths](docs/md/AI_HANDOFF.md)
 - [Owner-confirmed checkpoint](docs/MD_Files/AGENTS.md)
 
 Earlier checkpoints below are historical. Their previous source paths
@@ -55,7 +55,7 @@ No application data was merged, reset, or reseeded in this cleanup.
 Completion is owner-confirmed. Source review is separate from runtime
 verification; no consolidated final successful totals are recorded here.
 
-See [the current handoff](docs/AI_HANDOFF.md) for final commands and
+See [the current handoff](docs/md/AI_HANDOFF.md) for final commands and
 [the current checkpoint](docs/MD_Files/AGENTS.md) for continuation rules.
 
 NFC remains postponed. Production deployment remains deferred.
@@ -96,7 +96,7 @@ test totals were not supplied after the last reported timeout.
 The separate legacy test:e2e fixture remains unfinished.
 NFC functionality is postponed. Production deployment is deferred.
 
-Start with [Local Prototype Setup](docs/LOCAL_PROTOTYPE_SETUP.md).
+Start with [Local Prototype Setup](docs/md/LOCAL_PROTOTYPE_SETUP.md).
 See [the current checkpoint](docs/MD_Files/AGENTS.md) for continuation rules.
 
 Older checkpoints below are historical and do not define current pending work.

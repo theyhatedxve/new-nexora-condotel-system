@@ -10,6 +10,7 @@ function Workspace({ user, reservationId, bookingStatus, onReload }) {
     back, submit, kind, setKind, reason, setReason, propose, action,
   } = useReservationChargeForm({ actorId: user.id, reservationId, onReload });
   const manager = chargeManagerRoles.includes(user.role);
+  const actionsDisabled = Boolean(draft) || blocked;
 
   return (
     <section
@@ -46,31 +47,102 @@ function Workspace({ user, reservationId, bookingStatus, onReload }) {
       {history.status === "ready" && (
         <>
           {!history.data.items.length && <p>No additional charges on this page.</p>}
-          <ol>{history.data.items.map((item) => (
-            <li key={item.id}>
-              <h3>{formatStatus(item.kind)} — {formatPesos(item.amountCentavos)} — {formatStatus(item.status)}</h3>
-              <p>{item.description}</p>
-              {item.evidenceNotes && <p>Evidence notes: {item.evidenceNotes}</p>}
-              <p>Recorded by {item.proposedBy.name} · {formatTimestamp(item.createdAt)}</p>
-              {item.reviewedBy && <p>Reviewed by {item.reviewedBy.name} · {formatTimestamp(item.reviewedAt)}</p>}
-              {item.requestedDepartureAt && <p>Proposed departure: {formatTimestamp(item.requestedDepartureAt)} · Additional billable hours: {item.billableHours} · Hourly rate: {formatPesos(item.hourlyRateCentavos)}</p>}
-              {item.kind === "LATE_CHECKOUT" && <p>{item.appliedAt ? "Extension applied: " + formatTimestamp(item.appliedAt) : "Extension has not been applied."}</p>}
-              {item.receipt ? (
-                <>
-                  <p>{item.receipt.source === "DEPOSIT" ? "Deposit settlement: " : "Cash receipt: "}{formatPesos(item.receipt.amountCentavos)} · {item.receipt.collectedBy.name} · {formatTimestamp(item.receipt.collectedAt)}</p>
-                  {item.receipt.correctionRequired && !item.receipt.refundedAt && <p role="alert">Payment recorded; extension requires review. Do not collect again.</p>}
-                  {item.receipt.refundedAt && <p>{item.receipt.source === "DEPOSIT" ? "Deposit restored: " : "Full cash correction recorded: "}{formatTimestamp(item.receipt.refundedAt)} · {item.receipt.refundReason}</p>}
-                </>
-              ) : <p>{item.amountCentavos === 0 ? "No cash payment required." : "No additional-charge cash receipt recorded."}</p>}
-              <div className="actions">
-                {manager && item.status === "PENDING" && <button type="button" disabled={Boolean(draft) || blocked} onClick={() => action("APPROVE", item)}>Review approval</button>}
-                {manager && ["PENDING", "APPROVED"].includes(item.status) && !item.receipt && !item.appliedAt && <button type="button" disabled={Boolean(draft) || blocked} onClick={() => action("REJECT", item)}>Review rejection</button>}
-                {item.status === "APPROVED" && item.amountCentavos > 0 && !item.receipt && <button type="button" disabled={Boolean(draft) || blocked} onClick={() => action("COLLECT", item)}>Record full cash receipt</button>}
-                {manager && item.kind === "LATE_CHECKOUT" && item.status === "APPROVED" && !item.appliedAt && (item.amountCentavos === 0 || (item.receipt && !item.receipt.refundedAt)) && <button type="button" disabled={Boolean(draft) || blocked} onClick={() => action("APPLY_EXTENSION", item)}>Review extension application</button>}
-                {user.role === "SUPER_ADMIN" && item.receipt?.source === "CASH" && item.status === "APPROVED" && !item.appliedAt && item.receipt?.correctionRequired && !item.receipt.refundedAt && <button type="button" disabled={Boolean(draft) || blocked} onClick={() => action("REFUND_UNFULFILLED_EXTENSION", item)}>Record actual cash correction</button>}
-              </div>
-            </li>
-          ))}</ol>
+          <ol>
+            {history.data.items.map((item) => {
+              const canReviewApproval =
+                manager &&
+                item.status === "PENDING";
+              const canReviewRejection =
+                manager &&
+                ["PENDING", "APPROVED"].includes(item.status) &&
+                !item.receipt &&
+                !item.appliedAt;
+              const canRecordCashReceipt =
+                item.status === "APPROVED" &&
+                item.amountCentavos > 0 &&
+                !item.receipt;
+              const canApplyExtension =
+                manager &&
+                item.kind === "LATE_CHECKOUT" &&
+                item.status === "APPROVED" &&
+                !item.appliedAt &&
+                (item.amountCentavos === 0 || (item.receipt &&
+                !item.receipt.refundedAt));
+              const canRecordCashCorrection =
+                user.role === "SUPER_ADMIN" &&
+                item.receipt?.source === "CASH" &&
+                item.status === "APPROVED" &&
+                !item.appliedAt &&
+                item.receipt?.correctionRequired &&
+                !item.receipt.refundedAt;
+
+              return (
+                <li key={item.id}>
+                  <h3>{formatStatus(item.kind)} — {formatPesos(item.amountCentavos)} — {formatStatus(item.status)}</h3>
+                  <p>{item.description}</p>
+                  {item.evidenceNotes && <p>Evidence notes: {item.evidenceNotes}</p>}
+                  <p>Recorded by {item.proposedBy.name} · {formatTimestamp(item.createdAt)}</p>
+                  {item.reviewedBy && <p>Reviewed by {item.reviewedBy.name} · {formatTimestamp(item.reviewedAt)}</p>}
+                  {item.requestedDepartureAt && <p>Proposed departure: {formatTimestamp(item.requestedDepartureAt)} · Additional billable hours: {item.billableHours} · Hourly rate: {formatPesos(item.hourlyRateCentavos)}</p>}
+                  {item.kind === "LATE_CHECKOUT" && <p>{item.appliedAt ? "Extension applied: " + formatTimestamp(item.appliedAt) : "Extension has not been applied."}</p>}
+                  {item.receipt ? (
+                    <>
+                      <p>{item.receipt.source === "DEPOSIT" ? "Deposit settlement: " : "Cash receipt: "}{formatPesos(item.receipt.amountCentavos)} · {item.receipt.collectedBy.name} · {formatTimestamp(item.receipt.collectedAt)}</p>
+                      {item.receipt.correctionRequired && !item.receipt.refundedAt && <p role="alert">Payment recorded; extension requires review. Do not collect again.</p>}
+                      {item.receipt.refundedAt && <p>{item.receipt.source === "DEPOSIT" ? "Deposit restored: " : "Full cash correction recorded: "}{formatTimestamp(item.receipt.refundedAt)} · {item.receipt.refundReason}</p>}
+                    </>
+                  ) : <p>{item.amountCentavos === 0 ? "No cash payment required." : "No additional-charge cash receipt recorded."}</p>}
+                  <div className="actions">
+                    {canReviewApproval && (
+                      <button
+                        type="button"
+                        disabled={actionsDisabled}
+                        onClick={() => action("APPROVE", item)}
+                      >
+                        Review approval
+                      </button>
+                    )}
+                    {canReviewRejection && (
+                      <button
+                        type="button"
+                        disabled={actionsDisabled}
+                        onClick={() => action("REJECT", item)}
+                      >
+                        Review rejection
+                      </button>
+                    )}
+                    {canRecordCashReceipt && (
+                      <button
+                        type="button"
+                        disabled={actionsDisabled}
+                        onClick={() => action("COLLECT", item)}
+                      >
+                        Record full cash receipt
+                      </button>
+                    )}
+                    {canApplyExtension && (
+                      <button
+                        type="button"
+                        disabled={actionsDisabled}
+                        onClick={() => action("APPLY_EXTENSION", item)}
+                      >
+                        Review extension application
+                      </button>
+                    )}
+                    {canRecordCashCorrection && (
+                      <button
+                        type="button"
+                        disabled={actionsDisabled}
+                        onClick={() => action("REFUND_UNFULFILLED_EXTENSION", item)}
+                      >
+                        Record actual cash correction
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
           <nav className="actions" aria-label="Additional charge pages">
             <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
             <span>Page {page} · {history.data.total} charges</span>

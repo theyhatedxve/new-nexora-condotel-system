@@ -31,7 +31,7 @@ npm.cmd run test:e2e selects a separate legacy fixture that still expects
 Hello World! and uses AppModule without an isolated Prisma override.
 That fixture is not finalized and is separate from the accepted HTTP suites.
 
-Use [Local Prototype Setup](../docs/LOCAL_PROTOTYPE_SETUP.md) for startup.
+Use [Local Prototype Setup](../docs/md/LOCAL_PROTOTYPE_SETUP.md) for startup.
 See [the current checkpoint](../docs/MD_Files/AGENTS.md).
 
 Older verification records and template material below are historical.
@@ -76,8 +76,8 @@ npm.cmd run build
 
 > NEXORA backend: NestJS/Express, TypeScript, Prisma, and Vitest. This retained
 > framework-template README is background, not the project acceptance record.
-> Use the [master architecture](../docs/NEXORA_ARCHITECTURE_V2.1.md),
-> [current commands and test limitations](../docs/IMPLEMENTATION_GUIDE.md#15-command-guidance),
+> Use the [master architecture](../docs/md/NEXORA_ARCHITECTURE_V2.1.md),
+> [current commands and test limitations](../docs/md/IMPLEMENTATION_GUIDE.md#15-command-guidance),
 > and [dependency inventory](../docs/MD_Files/AGENTS.md). Installations and deployment
 > require their approved phase; the legacy end-to-end fixture is not a release pass.
 

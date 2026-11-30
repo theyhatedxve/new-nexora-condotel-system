@@ -13,8 +13,8 @@ Reservation policies and PayMongo integrations now have dedicated subfolders.
 Exact successful final test totals were not supplied.
 
 Use [AGENTS.md](MD_Files/AGENTS.md) for current status,
-[DIRECTORY_STRUCTURE.md](DIRECTORY_STRUCTURE.md) for current paths,
-and [AI_HANDOFF.md](AI_HANDOFF.md) for continuation.
+[DIRECTORY_STRUCTURE.md](md/DIRECTORY_STRUCTURE.md) for current paths,
+and [AI_HANDOFF.md](md/AI_HANDOFF.md) for continuation.
 
 The separate legacy test:e2e fixture still requires correction.
 NFC is postponed. Production deployment is deferred.
@@ -35,10 +35,10 @@ Production deployment remains deferred.
 
 Use these documents to run or continue the project:
 
-- [Local prototype setup](LOCAL_PROTOTYPE_SETUP.md)
+- [Local prototype setup](md/LOCAL_PROTOTYPE_SETUP.md)
 - [Current project checkpoint](MD_Files/AGENTS.md)
-- [AI continuation handoff](AI_HANDOFF.md)
-- [Implementation guide](IMPLEMENTATION_GUIDE.md)
+- [AI continuation handoff](md/AI_HANDOFF.md)
+- [Implementation guide](md/IMPLEMENTATION_GUIDE.md)
 - [Technical plan](MD_Files/TECHNICAL_PLAN.md)
 
 Completion statements reflect owner-reported verification and acceptance.
@@ -169,7 +169,7 @@ separate migration and deployment verification. Test payment integration is
 installed. Hardware integration remains postponed.
 
 Technical references: [API contracts](MD_Files/API.md), [system design](MD_Files/SYSTEM_DESIGN.md),
-[database architecture](DATABASE_SCHEMA.md), and [security](SECURITY.md).
+[database architecture](md/DATABASE_SCHEMA.md), and [security](SECURITY.md).
 
 ## 11. System Vision
 

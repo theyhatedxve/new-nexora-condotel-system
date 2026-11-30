@@ -15,7 +15,7 @@ The corrected suites create isolated databases from the retained migrations.
 Never substitute backend/dev.db for a test database.
 
 Exact successful final regression totals were not supplied.
-See [the current checkpoint](MD_Files/AGENTS.md).
+See [the current checkpoint](../MD_Files/AGENTS.md).
 
 The separate legacy test:e2e fixture remains unfinished.
 Earlier checkpoints below are historical where superseded by this section.
@@ -36,7 +36,7 @@ The current deliverable is the accepted local prototype.
 Use [LOCAL_PROTOTYPE_SETUP.md](LOCAL_PROTOTYPE_SETUP.md) for configuration,
 startup, demonstration accounts, database selection, and shutdown.
 
-See [MD_Files/AGENTS.md](MD_Files/AGENTS.md) for current project status.
+See [MD_Files/AGENTS.md](../MD_Files/AGENTS.md) for current project status.
 
 The owner selects subsequent maintenance or enhancement work.
 
@@ -48,7 +48,7 @@ acceptance. Source review found no actionable defects in the applied batches.
 The latest owner regression result is 33 failures, 583 passes, and 53 skips.
 Backend build passed. The final lint correction and database recovery await
 owner output. Complete those checks before marking Step 5 accepted.
-See [AGENTS.md](MD_Files/AGENTS.md) for the database recovery checkpoint.
+See [AGENTS.md](../MD_Files/AGENTS.md) for the database recovery checkpoint.
 
 ## 1. Working Method
 
@@ -104,14 +104,14 @@ The owner reports 23/23 final acceptance checks passed without reported errors,
 including HTTP security, full Vitest regression, build, Prisma validation, and
 development database preservation. That historical report is separate from
 the fresh Step 7.3 checks recorded at the end of this guide.
-See [security evidence and limits](SECURITY.md#14-security-acceptance-checks).
+See [security evidence and limits](../SECURITY.md#14-security-acceptance-checks).
 
 
 Before continuing development:
 
 - Read applicable AGENTS.md instructions.
 - Read the authoritative [docs/NEXORA_ARCHITECTURE_V2.1.md](NEXORA_ARCHITECTURE_V2.1.md).
-- Reconcile source deviations through [owner review](MD_Files/TECHNICAL_PLAN.md), not by altering the approved baseline.
+- Reconcile source deviations through [owner review](../MD_Files/TECHNICAL_PLAN.md), not by altering the approved baseline.
 - Check the existing frontend folder structure.
 - Inspect package scripts and locked versions.
 - Inspect the Prisma schema and configuration.
@@ -176,7 +176,7 @@ Schema approval does not authorize a new database migration.
 The implemented contracts include ACTIVE-only JWT sessions, rotating refresh
 families, cookie clearing, explicit roles, reusable record ownership, optional
 PENDING guest registration, and single-use 30-minute email verification.
-[API.md](MD_Files/API.md) defines endpoint details; [SECURITY.md](SECURITY.md) describes
+[API.md](../MD_Files/API.md) defines endpoint details; [SECURITY.md](../SECURITY.md) describes
 session behavior, acceptance evidence, and production-hardening concerns.
 
 The owner's final 23/23 checks include real HTTP integration and full Vitest
@@ -208,8 +208,8 @@ Implementation and test sources were inspected; no fresh tests/build ran here.
   snapshots and concurrent assignment safety.
 
 Detailed files, rules, and test targets are maintained in
-[AGENTS.md](MD_Files/AGENTS.md); exact endpoints and DTOs in
-[API.md](MD_Files/API.md).
+[AGENTS.md](../MD_Files/AGENTS.md); exact endpoints and DTOs in
+[API.md](../MD_Files/API.md).
 Inventory eligibility does not reserve a room or expose public booking/availability.
 Full room-type allocation, hold expiry/acquisition, and connected frontend forms
 remain future integration work. Phase 5 Steps 4–5 frontend work remains in progress and Steps 6–7 remain pending;

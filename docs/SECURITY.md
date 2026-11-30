@@ -10,7 +10,7 @@ Old email-access services and session checkout methods are removed. Retirement
 controllers and historical database models remain.
 The owner reported 33 failed tests and stale isolated schemas. Four test databases
 were migrated before P3018 stopped the Phase 4 sequence. The remaining recovery
-and final lint/backend/browser rechecks are pending. See [AGENTS.md](AGENTS.md).
+and final lint/backend/browser rechecks are pending. See [AGENTS.md](MD_Files/AGENTS.md).
 
 ## Step 5 security checkpoint — 2026-11-14
 
@@ -56,7 +56,7 @@ Phase 3 is **COMPLETED — 8/8 steps**, accepted from project-owner reported
 results. Source inspection confirms Passport JWT, Argon2id, login, refresh,
 logout, registration, verification, guards, and ownership services. This task
 ran no application tests. Endpoint DTOs and transport details are maintained in
-[API.md](API.md#4-implemented-authentication-and-health-routes).
+[API.md](MD_Files/API.md#4-implemented-authentication-and-health-routes).
 
 PasswordService uses Argon2id with memoryCost 65536 KiB, timeCost 3, and
 parallelism 1. Tests cover correct/incorrect/empty-password verification,
@@ -92,7 +92,7 @@ or remove the PENDING account. Never include actual credentials in documentation
 
 Architecture v2.1 lists reception room/rate management as View, while current
 room-status code permits READY/CLEANING writes. Whether this is an intended
-housekeeping exception requires [owner review](TECHNICAL_PLAN.md#11-architecture-and-implementation-review-items).
+housekeeping exception requires [owner review](MD_Files/TECHNICAL_PLAN.md#11-architecture-and-implementation-review-items).
 This audit changes neither the baseline permission table nor application code.
 
 Global guards are registered in order: ThrottlerGuard, JwtAuthGuard, RolesGuard.
@@ -140,12 +140,12 @@ and publicly discoverable contact information.
 The implemented mechanism is an emailed single-use fragment link exchanged
 through an explicit POST for a hashed, expiring HttpOnly booking session.
 Private summary reads reuse that session; a booking reference/email pair
-alone never returns booking details. See [current contracts](AGENTS.md).
+alone never returns booking details. See [current contracts](MD_Files/AGENTS.md).
 
 ## 5. Session Transport
 
 The implemented browser contract returns access JWTs in login/refresh JSON and
-uses an HttpOnly refresh cookie. See [API.md](API.md) for exact attributes,
+uses an HttpOnly refresh cookie. See [API.md](MD_Files/API.md) for exact attributes,
 Origin requirements, DTOs, response envelopes, and rate limits. Frontend token
 storage, renewal interceptors, and sign-in screens are not established by the
 backend milestone. The guest app now has connected public room screens; admin
@@ -435,7 +435,7 @@ found and no fresh browser, lint, build, or application test run occurred here.
 The owner reports seven quick availability-rule checks passed in another copy;
 the temporary file was removed. This does not replace permanent regression
 coverage or a successful local build/lint. See
-[the backend verification report](IMPLEMENTATION_GUIDE.md#reported-backend-checks-for-steps-45)
+[the backend verification report](md/IMPLEMENTATION_GUIDE.md#reported-backend-checks-for-steps-45)
 for the reported Prisma-generation limitation and outstanding checks.
 
 

@@ -46,7 +46,7 @@ npm.cmd run build
 ## Framework template background
 
 NEXORA uses this React JavaScript/JSX application with Vite, React Router,
-Axios, plain CSS, and Lucide React. The [master architecture](../../docs/NEXORA_ARCHITECTURE_V2.1.md)
+Axios, plain CSS, and Lucide React. The [master architecture](../../docs/md/NEXORA_ARCHITECTURE_V2.1.md)
 and [development reference](../../docs/MD_Files/AGENTS.md) govern the project. Remaining
 framework-template notes are background, not approval to change dependencies.
 

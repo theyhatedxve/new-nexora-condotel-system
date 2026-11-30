@@ -275,7 +275,7 @@ The local prototype demonstration is owner-accepted.
 The owner selects any subsequent maintenance or enhancement task.
 
 Current project status is recorded in
-[MD_Files/AGENTS.md](MD_Files/AGENTS.md).
+[MD_Files/AGENTS.md](../MD_Files/AGENTS.md).
 
 ## Synthetic demo database
 
