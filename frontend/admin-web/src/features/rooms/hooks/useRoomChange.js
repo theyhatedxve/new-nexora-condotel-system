@@ -5,6 +5,7 @@ import {
 
 import { useAuth } from "../../auth/useAuth.js";
 import { getSession } from "../../auth/services/authApi.js";
+import { isPendingChangeRequest } from "../../change-requests/utils/changeRequests.js";
 
 import {
   createRoomChangeRequest,
@@ -99,6 +100,9 @@ export function useRoomChange({
 
     publish(actorId, {
       status: "confirm",
+      needsApproval: user.role === "ADMIN" && [
+        "create-room", "edit-room", "create-room-type", "edit-room-type",
+      ].includes(request.kind),
       scope,
       title,
       lines: [...lines],
@@ -137,15 +141,18 @@ export function useRoomChange({
     });
 
     try {
-      await sendRequest(current.request);
+      const result = await sendRequest(current.request);
+      const queued = isPendingChangeRequest(result);
 
       publish(actorId, {
         scope,
         title: current.title,
         lines: current.lines,
         status: "result",
-        outcome: "success",
-        message: "The backend confirmed the change.",
+        outcome: queued ? "queued" : "success",
+        message: queued
+          ? "Submitted for Super Admin approval. Current values remain unchanged. Track this request in Change Requests."
+          : "The backend confirmed the change.",
       });
     } catch (error) {
       const code = error.response?.status;
@@ -177,13 +184,16 @@ export function useRoomChange({
         lines: current.lines,
         status: "result",
         outcome: rejected ? "rejected" : "unknown",
+        needsApproval: current.needsApproval,
         message: rejected
           ? safeMessage || "The backend rejected this change."
-          : (
-              "The result is uncertain. The change may have " +
-              "been saved. Review current records before " +
-              "deciding whether another submission is needed."
-            ),
+          : current.needsApproval
+            ? "The result is uncertain. Check Change Requests and current records before deciding whether another submission is needed."
+            : (
+                "The result is uncertain. The change may have " +
+                "been saved. Review current records before " +
+                "deciding whether another submission is needed."
+              ),
       });
     }
   }

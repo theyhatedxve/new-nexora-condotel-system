@@ -12,6 +12,7 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
+  SetMetadata,
 } from '@nestjs/common';
 
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -27,6 +28,8 @@ import {
 import { UpdateRoomImageDto } from './dto/update-room-image.dto.js';
 import { MAX_IMAGE_BYTES } from './image-validation.service.js';
 import { RoomImagesService } from './room-images.service.js';
+import { ConfigurationChange, ChangeRequestInterceptor } from '../change-requests/change-request.interceptor.js';
+import { CHANGE_OPERATION } from '../change-requests/change-request-input.js';
 
 @Controller('room-types/:id/images')
 export class RoomImagesController {
@@ -42,6 +45,7 @@ export class RoomImagesController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Post()
+  @SetMetadata(CHANGE_OPERATION, 'image.upload')
   @HttpCode(201)
   @UseInterceptors(
     FileInterceptor('file', {
@@ -52,6 +56,7 @@ export class RoomImagesController {
         fields: 2,
       },
     }),
+    ChangeRequestInterceptor,
   )
   async upload(
     @Param('id') roomTypeId: string,
@@ -100,6 +105,7 @@ export class RoomImagesController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Patch(':imageId')
+  @ConfigurationChange('image.update')
   async update(
     @Param('id') roomTypeId: string,
     @Param('imageId') imageId: string,
@@ -112,6 +118,7 @@ export class RoomImagesController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Delete(':imageId')
+  @ConfigurationChange('image.remove')
   @HttpCode(204)
   async remove(
     @Param('id') roomTypeId: string,

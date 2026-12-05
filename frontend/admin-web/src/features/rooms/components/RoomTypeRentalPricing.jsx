@@ -19,6 +19,7 @@ function PricingForm({
     draft, review, error, blocked, saving, changeRate,
     changeIncludedOccupancy, backToEditing, prepare, save,
   } = useRentalPricingForm({ pricing, actorId, onSaved, onBusy });
+  const needsApproval = getSession().user?.role === "ADMIN";
 
   return (
     <form className="rental-pricing__form" onSubmit={prepare}>
@@ -166,6 +167,7 @@ function PricingForm({
           aria-labelledby="pricing-review-heading"
         >
           <h3 id="pricing-review-heading">Review rental pricing</h3>
+          {needsApproval && <p>Super Admin must approve these rates before they take effect.</p>}
           <p>
             {pricing.name} · Included guests:{" "}
             {review.includedOccupancy}
@@ -197,7 +199,7 @@ function PricingForm({
               disabled={saving}
               onClick={save}
             >
-              {saving ? "Saving…" : "Confirm and save pricing"}
+              {saving ? (needsApproval ? "Submitting…" : "Saving…") : needsApproval ? "Submit for approval" : "Confirm and save pricing"}
             </button>
 
             <button
@@ -250,9 +252,9 @@ function PricingLoader({ roomTypeId, actorId, onSaved, onBusy }) {
       actorId={actorId}
       reload={pricing.reload}
       onBusy={onBusy}
-      onSaved={(name) => {
+      onSaved={(name, queued) => {
         pricing.reload();
-        onSaved(name);
+        onSaved(name, queued);
       }}
     />
   );
@@ -316,8 +318,10 @@ function RentalPricingWorkspace({ records, actorId }) {
             roomTypeId={selected.id}
             actorId={actorId}
             onBusy={setBusy}
-            onSaved={(name) => {
-              setMessage(`Rental pricing saved for ${name}.`);
+            onSaved={(name, queued) => {
+              setMessage(queued
+                ? `Pricing for ${name} submitted for Super Admin approval. Current rates remain unchanged. Track it in Change Requests.`
+                : `Rental pricing saved for ${name}.`);
               records.reload();
             }}
           />

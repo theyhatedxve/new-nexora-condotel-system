@@ -25,6 +25,7 @@ import {
 } from '../reservations/inventory/inventory-write.js';
 
 import type { AuthenticatedUser } from '../common/ownership/ownership.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class RoomTypesService {
@@ -34,8 +35,8 @@ export class RoomTypesService {
 ) {}
 
   // Only the approved single property is supported.
-  private async getPropertyId(): Promise<string> {
-    const properties = await this.prisma.property.findMany({
+  private async getPropertyId(db: Prisma.TransactionClient = this.prisma): Promise<string> {
+    const properties = await db.property.findMany({
       select: { id: true },
       take: 2,
     });
@@ -120,8 +121,8 @@ export class RoomTypesService {
     return roomType;
   }
 
-  async create(dto: CreateRoomTypeDto) {
-    const propertyId = await this.getPropertyId();
+  async create(dto: CreateRoomTypeDto, db: PrismaService | Prisma.TransactionClient = this.prisma) {
+    const propertyId = await this.getPropertyId(db);
     const name = dto.name.trim();
     this.rateCapacity.validateRoomType({
       baseRateCentavos: dto.baseRateCentavos,
@@ -130,7 +131,7 @@ export class RoomTypesService {
     if (!name) throw new BadRequestException('Room type name is required.');
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const create = async (tx: Prisma.TransactionClient) => {
         const created = await tx.roomType.create({
           data: {
             propertyId,
@@ -145,14 +146,15 @@ export class RoomTypesService {
         });
         await synchronizeNightlyRate(tx, created.id, dto.baseRateCentavos);
         return created;
-      });
+      };
+      return '$transaction' in db ? await db.$transaction(create) : await create(db);
     } catch (error) {
       this.handleDatabaseError(error);
     }
   }
 
-  async update(id: string, dto: UpdateRoomTypeDto) {
-    const propertyId = await this.getPropertyId();
+  async update(id: string, dto: UpdateRoomTypeDto, db: PrismaService | Prisma.TransactionClient = this.prisma) {
+    const propertyId = await this.getPropertyId(db);
 
     if (dto.baseRateCentavos !== undefined) {
     this.rateCapacity.validateBaseRate(
@@ -186,7 +188,7 @@ export class RoomTypesService {
     try {
       // A transaction keeps the existing-record lookup,
       // booking checks, and update together.
-      return await withInventoryWrite(this.prisma, async (tx) => {
+      return await withInventoryWrite(db, async (tx) => {
         const existing = await tx.roomType.findFirst({
           where: { id, propertyId },
           select: {

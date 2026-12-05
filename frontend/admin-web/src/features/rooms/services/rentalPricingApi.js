@@ -1,4 +1,5 @@
 import api from "../../../shared/services/api.js";
+import { pendingChangeResponse } from "../../change-requests/utils/changeRequests.js";
 import { validateRentalPricing } from "../utils/rentalPricing.js";
 
 function pricingPath(id) {
@@ -21,6 +22,8 @@ export async function readRentalPricing(id, signal) {
 
 export async function saveRentalPricing(id, input) {
   const response = await api.put(pricingPath(id), input);
+  const queued = pendingChangeResponse(response);
+  if (queued) return queued;
   const saved = validateRentalPricing(response.data?.data, id);
 
   const matches =

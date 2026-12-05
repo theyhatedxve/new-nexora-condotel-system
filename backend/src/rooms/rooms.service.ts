@@ -237,17 +237,17 @@ export class RoomsService {
     return room;
   }
 
-  async create(dto: CreateRoomDto) {
-    const propertyId = await this.getPropertyId();
+  async create(dto: CreateRoomDto, db: Prisma.TransactionClient = this.prisma) {
+    const propertyId = await this.getPropertyId(db);
 
     await this.requireActiveRoomType(
       dto.roomTypeId,
       propertyId,
-      this.prisma,
+      db,
     );
 
     try {
-      return await this.prisma.room.create({
+      return await db.room.create({
         data: {
           roomNumber: normalizeRoomNumber(
             dto.roomNumber,
@@ -264,14 +264,14 @@ export class RoomsService {
     }
   }
 
-  async update(id: string, dto: UpdateRoomDto) {
+  async update(id: string, dto: UpdateRoomDto, db: PrismaService | Prisma.TransactionClient = this.prisma) {
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException(
         'At least one field must be provided.',
       );
     }
 
-    const propertyId = await this.getPropertyId();
+    const propertyId = await this.getPropertyId(db);
 
     const roomNumber =
       dto.roomNumber === undefined
@@ -285,7 +285,7 @@ export class RoomsService {
 
     try {
       return await withInventoryWrite(
-        this.prisma,
+        db,
         async (tx) => {
           const existing = await tx.room.findFirst({
             where: {

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 
 import { Public } from '../common/decorators/public.decorator.js';
+import { ConfigurationChange } from '../change-requests/change-request.interceptor.js';
 import {
   Roles,
   USER_ROLES,
@@ -35,6 +36,7 @@ export class AmenitiesController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Post()
+  @ConfigurationChange('amenity.create')
   @HttpCode(201)
   async create(@Body() dto: CreateAmenityDto) {
     return {
@@ -44,6 +46,7 @@ export class AmenitiesController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Patch(':id')
+  @ConfigurationChange('amenity.update')
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateAmenityDto,

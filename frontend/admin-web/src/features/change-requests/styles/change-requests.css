@@ -1,0 +1,24 @@
+.change-requests { display: grid; min-width: 0; gap: 28px; color: var(--color-text); }
+.change-requests > section { min-width: 0; }
+.change-requests h1 { margin: 0 0 8px; color: var(--navy); }
+.change-requests header > p { margin: 0; max-width: 70ch; color: var(--muted); }
+.change-requests__heading, .change-requests__pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.change-requests__heading h2 { margin: 0; }
+.change-requests__table { overflow: auto; margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.change-requests__table table { min-width: 660px; }
+.change-requests__table :is(td, th) { vertical-align: top; overflow-wrap: anywhere; max-width: 360px; }
+.change-requests__table dl { margin: 0; }
+.change-requests__table dt { font-weight: 600; }
+.change-requests__table dd { margin: 0 0 8px; }
+.change-requests__table ul { padding-left: 20px; margin: 0; }
+.change-requests__pagination { margin-top: 12px; justify-content: flex-end; }
+.change-requests__detail { border-top: 1px solid var(--border); padding-top: 24px; }
+.change-requests__review { margin-top: 20px; }
+.change-requests__image { margin-top: 20px; }
+.change-requests__image img { display: block; width: auto; max-width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; }
+.change-requests .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.change-requests button:focus-visible, .change-requests__table:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.change-requests button[aria-pressed="true"] { background: var(--navy); color: var(--surface); }
+.change-requests button:hover:not(:disabled) { background: var(--color-253c58); }
+.change-requests__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) { .change-requests__heading { align-items: flex-start; } .change-requests__pagination { justify-content: flex-start; } }

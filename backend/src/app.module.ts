@@ -24,6 +24,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { UsersModule } from './users/users.module.js';
 import { BookingNotificationsModule } from './notifications/booking-notifications.module.js';
+import { ChangeRequestsModule } from './change-requests/change-requests.module.js';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { BookingNotificationsModule } from './notifications/booking-notification
     SettingsModule,
     UsersModule,
     BookingNotificationsModule,
+    ChangeRequestsModule,
   ],
   controllers: [AppController],
   providers: [

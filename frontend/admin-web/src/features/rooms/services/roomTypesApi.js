@@ -1,4 +1,5 @@
 import api from "../../../shared/services/api.js";
+import { pendingChangeResponse } from "../../change-requests/utils/changeRequests.js";
 
 const maximum = 2_147_483_647;
 
@@ -193,6 +194,8 @@ export async function sendRoomTypeChange(request) {
   });
 
   const data = response.data?.data;
+  const queued = pendingChangeResponse(response);
+  if (queued) return queued;
   const body = request.body;
 
   if (

@@ -16,5 +16,6 @@ import {
   imports: [PrismaModule],
   controllers: [RoomsController, RoomStatusController, StaffRoomsController],
   providers: [RoomsService, RoomStatusService],
+  exports: [RoomsService],
 })
 export class RoomsModule {}

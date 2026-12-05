@@ -34,6 +34,9 @@ export default function RoomChangeReview({
         </p>
       ) : confirming ? (
         <>
+          {state.needsApproval && (
+            <p>Super Admin must approve this request before the change takes effect.</p>
+          )}
           {!change.confirmationCurrent && (
             <p role="alert">
               Records changed or are loading. Go back and review the form again.
@@ -50,7 +53,7 @@ export default function RoomChangeReview({
               disabled={!change.confirmationCurrent}
               onClick={confirmAction}
             >
-              Confirm change
+              {state.needsApproval ? "Submit for approval" : "Confirm change"}
             </button>
           </div>
         </>
@@ -59,6 +62,9 @@ export default function RoomChangeReview({
       ) : (
         <>
           <p role="status">{state.message}</p>
+          {(state.outcome === "queued" || (state.outcome === "unknown" && state.needsApproval)) && (
+            <p><Link to="/change-requests">View change requests</Link></p>
+          )}
 
           <p>
             Reload the records and compare them with the requested change above. Inputs

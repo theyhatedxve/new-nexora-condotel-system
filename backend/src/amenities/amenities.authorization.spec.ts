@@ -27,6 +27,7 @@ import { RolesGuard } from '../common/guards/roles.guard.js';
 import { AmenitiesController } from './amenities.controller.js';
 import { RoomTypeAmenitiesController } from './room-type-amenities.controller.js';
 import { AmenitiesService } from './amenities.service.js';
+import { ChangeRequestsService } from '../change-requests/change-requests.service.js';
 
 @Injectable()
 class TestIdentityGuard implements CanActivate {
@@ -68,6 +69,7 @@ describe('Phase 4 Step 3 — HTTP authorization', () => {
         RoomTypeAmenitiesController,
       ],
       providers: [
+        { provide: ChangeRequestsService, useValue: { submit: vi.fn(async () => ({ id: 'request-1', status: 'PENDING' })) } },
         Reflector,
         {
           provide: AmenitiesService,
@@ -132,7 +134,7 @@ describe('Phase 4 Step 3 — HTTP authorization', () => {
         .set('x-test-role', role)
         .send({ name: 'Wi-Fi' });
 
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(role === 'ADMIN' ? 202 : 201);
     });
 
     it(`allows ${role} to attach amenities`, async () => {
@@ -141,7 +143,7 @@ describe('Phase 4 Step 3 — HTTP authorization', () => {
         .set('x-test-role', role)
         .send({ amenityId: 'amenity-1' });
 
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(role === 'ADMIN' ? 202 : 201);
     });
   }
 
@@ -178,13 +180,13 @@ describe('Phase 4 Step 3 — HTTP authorization', () => {
     expect(response.status).toBe(400);
   });
 
-  it('allows authorized detachment with HTTP 204', async () => {
-    const response = await request(app.getHttpServer())
-      .delete(
-        '/api/room-types/test-type/amenities/amenity-1',
-      )
-      .set('x-test-role', 'MANAGER');
+  for (const role of ['ADMIN', 'MANAGER']) {
+    it(`handles ${role} detachment with its existing permission and approval policy`, async () => {
+      const response = await request(app.getHttpServer())
+        .delete('/api/room-types/test-type/amenities/amenity-1')
+        .set('x-test-role', role);
 
-    expect(response.status).toBe(204);
-  });
+      expect(response.status).toBe(role === 'ADMIN' ? 202 : 204);
+    });
+  }
 });

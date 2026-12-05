@@ -68,7 +68,7 @@ const sections = [
   },
   {
     title: "Analytics & Settings",
-    paths: ["/reports", "/settings"],
+    paths: ["/reports", "/change-requests", "/settings"],
   },
 ];
 

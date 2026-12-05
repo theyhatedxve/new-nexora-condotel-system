@@ -17,6 +17,7 @@ import {
 import { CreateRoomDto } from './dto/create-room.dto.js';
 import { UpdateRoomDto } from './dto/update-room.dto.js';
 import { RoomsService } from './rooms.service.js';
+import { ConfigurationChange } from '../change-requests/change-request.interceptor.js';
 
 @Controller('rooms')
 export class RoomsController {
@@ -52,6 +53,7 @@ export class RoomsController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Post()
+  @ConfigurationChange('room.create')
   @HttpCode(201)
   async create(@Body() dto: CreateRoomDto) {
     return {
@@ -61,6 +63,7 @@ export class RoomsController {
 
   @Roles(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.MANAGER)
   @Patch(':id')
+  @ConfigurationChange('room.update')
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateRoomDto,

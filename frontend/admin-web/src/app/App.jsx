@@ -24,10 +24,12 @@ import StaffUserEditor from "../features/users/pages/StaffUserEditor.jsx";
 import StaffPassword from "../features/auth/pages/StaffPassword.jsx";
 import GuestAccounts from "../features/guests/pages/GuestAccounts.jsx";
 import MyProfile from "../features/profile/pages/MyProfile.jsx";
+import ChangeRequests from "../features/change-requests/pages/ChangeRequests.jsx";
 import "../shared/styles/tokens.css";
 import "../shared/styles/global.css";
 
 const pages = {
+  "/change-requests": <ChangeRequests />,
   "/": <Dashboard />,
   "/reservations": <Reservations />,
   "/guests": <Guests />,

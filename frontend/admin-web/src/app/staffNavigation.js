@@ -9,6 +9,7 @@ import {
   UserCog,
   Settings,
   ScrollText,
+  ClipboardCheck,
 } from "lucide-react";
 
 export const STAFF_ROLES = [
@@ -85,6 +86,12 @@ export const staffNavigation = [
     label: "Settings",
     icon: Settings,
     roles: ["SUPER_ADMIN"],
+  },
+  {
+    path: "/change-requests",
+    label: "Change Requests",
+    icon: ClipboardCheck,
+    roles: ["SUPER_ADMIN", "ADMIN"],
   },
   {
     path: "/audit-logs",

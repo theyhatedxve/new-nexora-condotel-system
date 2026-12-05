@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 import type { CreateAmenityDto } from './dto/create-amenity.dto.js';
 import type { UpdateAmenityDto } from './dto/update-amenity.dto.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class AmenitiesService {
@@ -25,8 +26,9 @@ export class AmenitiesService {
   private async ensureUniqueName(
     name: string,
     excludeId?: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    const amenities = await this.prisma.amenity.findMany({
+    const amenities = await db.amenity.findMany({
       select: { id: true, name: true },
     });
 
@@ -45,8 +47,8 @@ export class AmenitiesService {
     }
   }
 
-  private async propertyId(): Promise<string> {
-    const properties = await this.prisma.property.findMany({
+  private async propertyId(db: Prisma.TransactionClient = this.prisma): Promise<string> {
+    const properties = await db.property.findMany({
       select: { id: true },
       take: 2,
     });
@@ -63,10 +65,11 @@ export class AmenitiesService {
   private async requireRoomType(
     roomTypeId: string,
     publicOnly: boolean,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    const propertyId = await this.propertyId();
+    const propertyId = await this.propertyId(db);
 
-    const roomType = await this.prisma.roomType.findFirst({
+    const roomType = await db.roomType.findFirst({
       where: {
         id: roomTypeId,
         propertyId,
@@ -87,13 +90,13 @@ export class AmenitiesService {
     });
   }
 
-  async create(dto: CreateAmenityDto) {
+  async create(dto: CreateAmenityDto, db: Prisma.TransactionClient = this.prisma) {
     const name = normalizeAmenityName(dto.name);
 
-    await this.ensureUniqueName(name);
+    await this.ensureUniqueName(name, undefined, db);
 
     try {
-      return await this.prisma.amenity.create({
+      return await db.amenity.create({
         data: {
           name,
           description: normalizeAmenityDescription(dto.description),
@@ -105,14 +108,14 @@ export class AmenitiesService {
     }
   }
 
-  async update(id: string, dto: UpdateAmenityDto) {
+  async update(id: string, dto: UpdateAmenityDto, db: Prisma.TransactionClient = this.prisma) {
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException(
         'At least one field must be provided.',
       );
     }
 
-    const existing = await this.prisma.amenity.findUnique({
+    const existing = await db.amenity.findUnique({
       where: { id },
       select: { id: true },
     });
@@ -127,11 +130,11 @@ export class AmenitiesService {
         : normalizeAmenityName(dto.name);
 
     if (name !== undefined) {
-      await this.ensureUniqueName(name, id);
+      await this.ensureUniqueName(name, id, db);
     }
 
     try {
-      return await this.prisma.amenity.update({
+      return await db.amenity.update({
         where: { id },
         data: {
           name,
@@ -164,10 +167,10 @@ export class AmenitiesService {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  async attach(roomTypeId: string, amenityId: string) {
-    await this.requireRoomType(roomTypeId, false);
+  async attach(roomTypeId: string, amenityId: string, db: Prisma.TransactionClient = this.prisma) {
+    await this.requireRoomType(roomTypeId, false, db);
 
-    const amenity = await this.prisma.amenity.findUnique({
+    const amenity = await db.amenity.findUnique({
       where: { id: amenityId },
       select: amenityFields,
     });
@@ -177,7 +180,7 @@ export class AmenitiesService {
     }
 
     try {
-      await this.prisma.roomTypeAmenity.create({
+      await db.roomTypeAmenity.create({
         data: {
           roomTypeId,
           amenityId,
@@ -193,10 +196,11 @@ export class AmenitiesService {
   async detach(
     roomTypeId: string,
     amenityId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    await this.requireRoomType(roomTypeId, false);
+    await this.requireRoomType(roomTypeId, false, db);
 
-    const deleted = await this.prisma.roomTypeAmenity.deleteMany({
+    const deleted = await db.roomTypeAmenity.deleteMany({
       where: {
         roomTypeId,
         amenityId,

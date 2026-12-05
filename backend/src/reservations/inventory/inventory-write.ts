@@ -49,9 +49,12 @@ function isRetryable(error: unknown): boolean {
 // SQLite-specific transaction wrapper.
 // All reads used to decide a write belong inside work().
 export async function withInventoryWrite<T>(
-  prisma: Pick<PrismaService, '$transaction'>,
+  prisma: Pick<PrismaService, '$transaction'> | Prisma.TransactionClient,
   work: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
+  // Approval already owns the inventory lock and commit boundary.
+  if (!('$transaction' in prisma)) return work(prisma);
+
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
       return await prisma.$transaction(

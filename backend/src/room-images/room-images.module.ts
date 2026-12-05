@@ -22,5 +22,6 @@ import { RoomImagesService } from './room-images.service.js';
     ImageStorageService,
     RoomImagesService,
   ],
+  exports: [RoomImagesService, ImageStorageService, ImageValidationService],
 })
 export class RoomImagesModule {}

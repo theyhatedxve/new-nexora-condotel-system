@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ImageStorageService } from './image-storage.service.js';
 import { ImageValidationService } from './image-validation.service.js';
 import type { UpdateRoomImageDto } from './dto/update-room-image.dto.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class RoomImagesService {
@@ -20,8 +21,8 @@ export class RoomImagesService {
     private readonly validation: ImageValidationService,
   ) {}
 
-  private async propertyId(): Promise<string> {
-    const properties = await this.prisma.property.findMany({
+  private async propertyId(db: Prisma.TransactionClient = this.prisma): Promise<string> {
+    const properties = await db.property.findMany({
       select: { id: true },
       take: 2,
     });
@@ -38,10 +39,11 @@ export class RoomImagesService {
   private async requireRoomType(
     roomTypeId: string,
     publicOnly: boolean,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    const propertyId = await this.propertyId();
+    const propertyId = await this.propertyId(db);
 
-    const roomType = await this.prisma.roomType.findFirst({
+    const roomType = await db.roomType.findFirst({
       where: {
         id: roomTypeId,
         propertyId,
@@ -58,8 +60,9 @@ export class RoomImagesService {
   private async findImage(
     roomTypeId: string,
     imageId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<ImageRecord> {
-    const image = await this.prisma.roomImage.findFirst({
+    const image = await db.roomImage.findFirst({
       where: { id: imageId, roomTypeId },
       select: imageFields,
     });
@@ -107,23 +110,8 @@ export class RoomImagesService {
     const filePath = await this.storage.save(normalized);
 
     try {
-      const created = await this.prisma.$transaction(async (tx) => {
-        const count = await tx.roomImage.count({
-          where: { roomTypeId },
-        });
-
-        // First image is primary. Later images are secondary.
-        return tx.roomImage.create({
-          data: {
-            roomTypeId,
-            filePath,
-            altText: altText?.trim() || null,
-            displayOrder,
-            isPrimary: count === 0,
-          },
-          select: imageFields,
-        });
-      });
+      const created = await this.prisma.$transaction((tx) =>
+        this.insertStoredImage(roomTypeId, filePath, altText, displayOrder, tx));
 
       return publicRoomImage(created);
     } catch (error) {
@@ -137,12 +125,27 @@ export class RoomImagesService {
     }
   }
 
+  // Pending uploads already passed image validation and have a private storage key.
+  async insertStoredImage(
+    roomTypeId: string, filePath: string, altText: string | undefined,
+    displayOrder: number, tx: Prisma.TransactionClient,
+  ) {
+    await this.requireRoomType(roomTypeId, false, tx);
+    const count = await tx.roomImage.count({ where: { roomTypeId } });
+    return tx.roomImage.create({
+      data: { roomTypeId, filePath, altText: altText?.trim() || null,
+        displayOrder, isPrimary: count === 0 },
+      select: imageFields,
+    });
+  }
+
   async update(
     roomTypeId: string,
     imageId: string,
     dto: UpdateRoomImageDto,
+    db: PrismaService | Prisma.TransactionClient = this.prisma,
   ) {
-    await this.requireRoomType(roomTypeId, false);
+    await this.requireRoomType(roomTypeId, false, db);
 
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException(
@@ -156,9 +159,9 @@ export class RoomImagesService {
       );
     }
 
-    await this.findImage(roomTypeId, imageId);
+    await this.findImage(roomTypeId, imageId, db);
 
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const update = async (tx: Prisma.TransactionClient) => {
       if (dto.isPrimary === true) {
         await tx.roomImage.updateMany({
           where: { roomTypeId, isPrimary: true },
@@ -178,9 +181,26 @@ export class RoomImagesService {
         },
         select: imageFields,
       });
-    });
+    };
+    const updated = '$transaction' in db ? await db.$transaction(update) : await update(db);
 
     return publicRoomImage(updated);
+  }
+
+  // The caller removes the file only after the surrounding approval commits.
+  async removeRecord(roomTypeId: string, imageId: string, tx: Prisma.TransactionClient) {
+    await this.requireRoomType(roomTypeId, false, tx);
+    const image = await this.findImage(roomTypeId, imageId, tx);
+    await tx.roomImage.delete({ where: { id: imageId } });
+    if (image.isPrimary) {
+      const next = await tx.roomImage.findFirst({
+        where: { roomTypeId },
+        orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true },
+      });
+      if (next) await tx.roomImage.update({ where: { id: next.id }, data: { isPrimary: true } });
+    }
+    return image.filePath;
   }
 
   async remove(
@@ -196,28 +216,7 @@ export class RoomImagesService {
 
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.roomImage.delete({
-          where: { id: imageId },
-        });
-
-        if (image.isPrimary) {
-          const next = await tx.roomImage.findFirst({
-            where: { roomTypeId },
-            orderBy: [
-              { displayOrder: 'asc' },
-              { createdAt: 'asc' },
-              { id: 'asc' },
-            ],
-            select: { id: true },
-          });
-
-          if (next) {
-            await tx.roomImage.update({
-              where: { id: next.id },
-              data: { isPrimary: true },
-            });
-          }
-        }
+        await this.removeRecord(roomTypeId, imageId, tx);
       });
     } catch (error) {
       await this.storage.restoreRemoval(

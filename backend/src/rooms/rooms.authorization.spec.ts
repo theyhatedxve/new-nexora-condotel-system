@@ -26,6 +26,7 @@ import {
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomsService } from './rooms.service.js';
+import { ChangeRequestsService } from '../change-requests/change-requests.service.js';
 
 @Injectable()
 class TestIdentityGuard implements CanActivate {
@@ -62,6 +63,7 @@ describe('Phase 4 Step 2 — HTTP role authorization', () => {
     const module = await Test.createTestingModule({
       controllers: [RoomsController],
       providers: [
+        { provide: ChangeRequestsService, useValue: { submit: vi.fn(async () => ({ id: 'request-1', status: 'PENDING' })) } },
         Reflector,
         {
           provide: RoomsService,
@@ -125,7 +127,7 @@ describe('Phase 4 Step 2 — HTTP role authorization', () => {
           roomTypeId: 'test-room-type',
         });
 
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(role === 'ADMIN' ? 202 : 201);
     });
   }
 

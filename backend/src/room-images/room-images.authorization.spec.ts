@@ -30,6 +30,7 @@ import {
 } from './room-images.controller.js';
 
 import { RoomImagesService } from './room-images.service.js';
+import { ChangeRequestsService } from '../change-requests/change-requests.service.js';
 
 @Injectable()
 class TestIdentityGuard implements CanActivate {
@@ -69,6 +70,7 @@ describe('Phase 4 Step 4 — Image HTTP permissions', () => {
         PublicRoomImageController,
       ],
       providers: [
+        { provide: ChangeRequestsService, useValue: { submit: vi.fn(async () => ({ id: 'request-1', status: 'PENDING' })) } },
         Reflector,
         {
           provide: RoomImagesService,
@@ -133,7 +135,7 @@ describe('Phase 4 Step 4 — Image HTTP permissions', () => {
         .set('x-test-role', role)
         .attach('file', Buffer.from('test'), 'test.jpg');
 
-      expect(result.status).toBe(201);
+      expect(result.status).toBe(role === 'ADMIN' ? 202 : 201);
     });
 
     it(`allows ${role} to update metadata`, async () => {
@@ -142,7 +144,7 @@ describe('Phase 4 Step 4 — Image HTTP permissions', () => {
         .set('x-test-role', role)
         .send({ displayOrder: 2 });
 
-      expect(result.status).toBe(200);
+      expect(result.status).toBe(role === 'ADMIN' ? 202 : 200);
     });
   }
 
@@ -174,11 +176,11 @@ describe('Phase 4 Step 4 — Image HTTP permissions', () => {
     expect(result.status).toBe(400);
   });
 
-  it('allows authorized image removal', async () => {
+  it('queues Admin image removal', async () => {
     const result = await request(app.getHttpServer())
       .delete('/api/room-types/test-type/images/image-1')
       .set('x-test-role', 'ADMIN');
 
-    expect(result.status).toBe(204);
+    expect(result.status).toBe(202);
   });
 });

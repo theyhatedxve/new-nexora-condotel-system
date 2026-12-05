@@ -217,6 +217,8 @@ model User {
   refundedChargeReceipts ReservationChargeReceipt[] @relation("ChargeRefundRecorder")
 
   auditLogs       AuditLog[]      @relation("AuditLogActor")
+  configurationRequests ChangeRequest[] @relation("ConfigurationRequester")
+  configurationReviews ChangeRequest[] @relation("ConfigurationReviewer")
   updatedSettings SystemSetting[] @relation("SystemSettingUpdater")
 
   emailVerificationTokens EmailVerificationToken[]
@@ -761,6 +763,26 @@ model AuditLog {
   @@index([actorUserId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+model ChangeRequest {
+  id String @id @default(cuid())
+  operation String
+  targetId String?
+  parentId String?
+  requestedJson String
+  beforeJson String
+  status String @default("PENDING")
+  requestedByUserId String
+  reviewedByUserId String?
+  createdAt DateTime @default(now())
+  reviewedAt DateTime?
+
+  requester User @relation("ConfigurationRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  reviewer User? @relation("ConfigurationReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([requestedByUserId, createdAt])
+  @@index([status, createdAt])
 }
 
 model SystemSetting {

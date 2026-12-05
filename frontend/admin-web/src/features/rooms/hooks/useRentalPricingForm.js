@@ -58,10 +58,10 @@ export default function useRentalPricingForm({ pricing, actorId, onSaved, onBusy
     setError("");
 
     try {
-      await saveRentalPricing(pricing.id, review);
+      const result = await saveRentalPricing(pricing.id, review);
 
       if (getSession().user?.id === actorId) {
-        onSaved(pricing.name);
+        onSaved(pricing.name, result.status === "PENDING");
       }
     } catch (failure) {
       setReview(null);
@@ -74,7 +74,9 @@ export default function useRentalPricingForm({ pricing, actorId, onSaved, onBusy
           ? "Pricing changed while you were editing. Reload current pricing before saving."
           : status === 403
             ? "This account cannot change rental pricing."
-            : "Saving could not be confirmed. Reload current pricing before trying again.",
+            : session.user?.role === "ADMIN"
+              ? "Submission could not be confirmed. Check Change Requests, then reload current pricing before trying again."
+              : "Saving could not be confirmed. Reload current pricing before trying again.",
       );
     } finally {
       sending.current = false;

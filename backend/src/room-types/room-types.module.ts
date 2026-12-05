@@ -15,5 +15,6 @@ import { StaffRoomTypesController } from './staff-room-types.controller.js';
   imports: [PrismaModule],
   controllers: [RoomTypesController, StaffRoomTypesController, RentalPricingController],
   providers: [RoomTypesService, RoomRateCapacityService, RentalPricingService],
+  exports: [RoomTypesService, RentalPricingService],
 })
 export class RoomTypesModule {}

@@ -1,4 +1,5 @@
 import api from "../../../shared/services/api.js";
+import { pendingChangeResponse } from "../../change-requests/utils/changeRequests.js";
 
 export async function listRooms(signal) {
   const response = await api.get("/rooms", {
@@ -287,6 +288,10 @@ export async function sendRoomChange(request) {
   });
 
   const data = response.data?.data;
+  if (["create-room", "edit-room"].includes(request.kind)) {
+    const queued = pendingChangeResponse(response);
+    if (queued) return queued;
+  }
 
   if (!data || typeof data.id !== "string") {
     throw new Error("The room change was not acknowledged.");

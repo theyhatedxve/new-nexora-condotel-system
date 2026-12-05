@@ -10,6 +10,7 @@ import type { AuthenticatedUser } from '../common/ownership/ownership.service.js
 import { getAllowedOrigins } from '../auth/auth.config.js';
 import { RentalQuoteDto, SaveRentalPricingDto } from './dto/rental-pricing.dto.js';
 import { RentalPricingService } from './rental-pricing.service.js';
+import { ConfigurationChange } from '../change-requests/change-request.interceptor.js';
 
 @Controller('room-types/:id/pricing')
 @Roles('SUPER_ADMIN', 'ADMIN', 'MANAGER')
@@ -28,6 +29,7 @@ export class RentalPricingController {
   }
 
   @Put()
+  @ConfigurationChange('pricing.update')
   @Header('Cache-Control', 'no-store')
   @Header('Vary', 'Authorization, Origin')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

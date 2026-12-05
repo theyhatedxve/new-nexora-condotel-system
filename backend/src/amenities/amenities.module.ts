@@ -13,5 +13,6 @@ import { RoomTypeAmenitiesController } from './room-type-amenities.controller.js
     RoomTypeAmenitiesController,
   ],
   providers: [AmenitiesService],
+  exports: [AmenitiesService],
 })
 export class AmenitiesModule {}

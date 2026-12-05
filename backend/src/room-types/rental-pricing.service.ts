@@ -91,6 +91,7 @@ export class RentalPricingService {
     id: string,
     input: SaveRentalPricingDto,
     identity: AuthenticatedUser | undefined,
+    db: PrismaService | Prisma.TransactionClient = this.prisma,
   ) {
     if (
       !Array.isArray(input.rates) ||
@@ -113,7 +114,7 @@ export class RentalPricingService {
       throw new BadRequestException('Nightly pricing must remain enabled.');
     }
 
-    return withInventoryWrite(this.prisma, async (tx) => {
+    return withInventoryWrite(db, async (tx) => {
       const actorId = await this.authorize(tx, identity);
       const current = await this.room(tx, id, false);
       if (new Date(input.updatedAt).getTime() !== current.updatedAt.getTime()) {
