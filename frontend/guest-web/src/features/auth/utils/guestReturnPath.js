@@ -12,14 +12,12 @@ function allowedPath(value) {
   try {
     const url = new URL(value, window.location.origin);
     if (url.origin !== window.location.origin) return null;
+    if (/^\/(checkout|my-bookings?)(\/|$)/.test(url.pathname)) return "/rooms";
 
     const permitted =
       url.pathname === "/rooms" ||
       url.pathname === "/payment-return" ||
-      url.pathname === "/my-bookings" ||
-      /^\/my-bookings\/[^/]+$/.test(url.pathname) ||
-      /^\/rooms\/[^/]+$/.test(url.pathname) ||
-      /^\/checkout\/[^/]+$/.test(url.pathname);
+      /^\/rooms\/[^/]+$/.test(url.pathname);
 
     if (!permitted) return null;
     return url.pathname + url.search;
